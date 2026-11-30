@@ -28,6 +28,8 @@ export const tempoBR = (m) => {
 };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const dias = (n) => plural(n, 'dia', 'dias');
+/** Texto de um registro por inteiro, só com os espaços arrumados: as quebras de linha ficam (listas e parágrafos do autor se mantêm). */
+export const textoPorInteiro = (s) => String(s ?? '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 
 /** Quem demandou a ação, em uma frase. `termos` traz o vocabulário da empresa (`peloTopo`: "pelo Diretor"). */
 export function origemDaAcao(a, termos = {}) {
@@ -175,7 +177,7 @@ export function montarRelatorioAcao(a, opcoes = {}) {
       total: diario.length,
       itens: diario.slice(0, LIMITES.diario).map((d) => ({
         data: dataBR(d.data), tipo: rotuloTipo(d.tipo), autor: d.autor_nome || '', tarefa: d.tarefa_nome || '',
-        texto: String(d.texto || '').replace(/\s+/g, ' ').trim(), minutos: Number(d.minutos) || 0,
+        texto: textoPorInteiro(d.texto), referencia: String(d.referencia || '').trim(), minutos: Number(d.minutos) || 0,
       })),
     },
     geradoEm: geradoEm ? dataHoraBR(geradoEm) : dataBR(hoje),

@@ -13,6 +13,7 @@ const ESPERADAS = [
   'DELETE /api/equipe/:id',
   'GET /api/acoes',
   'GET /api/acoes/:id',
+  'GET /api/acoes/:id/cabecalho',
   'GET /api/acoes/:id/executores',
   'GET /api/acoes/:id/responsaveis',
   'GET /api/atualizacao',

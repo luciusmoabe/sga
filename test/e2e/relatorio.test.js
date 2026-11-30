@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { CHEFE_COF, DIRETOR, subir } from './ajuda.js';
 
 const CONSULTA = 40, MEMBRO = 41;
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function baixar(app, p, pasta) {
@@ -30,7 +31,10 @@ async function preparar(app) {
   // Conteúdo de sobra para o relatório passar de uma página: o corte de "e mais N" também aparece.
   for (let i = 1; i <= 14; i++) await app.api(CHEFE_COF, 'POST', `/acoes/${id}/checklist`, { texto: `Tarefa ${i}: reunir, conferir e consolidar as informações enviadas pela seção ${i}` });
   await app.api(CHEFE_COF, 'POST', `/acoes/${id}/impedimentos`, { descricao: 'Falta o termo de referência', critico: true });
-  for (let i = 1; i <= 6; i++) await app.api(CHEFE_COF, 'POST', `/acoes/${id}/diario`, { tipo: 'andamento', texto: `Registro ${i}: contato com a seção e conferência dos valores, com a pendência anotada para a próxima semana. `.repeat(3) });
+  // O registro mais recente é longo (bem acima de 420 caracteres) e termina numa marca: o relatório não pode cortá-lo.
+  for (let i = 1; i <= 6; i++) await app.api(CHEFE_COF, 'POST', `/acoes/${id}/diario`, { tipo: 'andamento', texto: `Registro ${i}: contato com a seção e conferência dos valores, com a pendência anotada para a próxima semana. `.repeat(i === 6 ? 9 : 3) + (i === 6 ? 'FIMDOREGISTRO' : '') });
+  // Cabeçalho próprio da seção, com os dois brasões: o relatório usa o mesmo das atas.
+  await app.api(CHEFE_COF, 'PUT', '/reunioes-equipe/cabecalho', { ata_cabecalho: 'Centro de Orçamento e Finanças\nAta da equipe', ata_brasao: PNG, ata_brasao_esq: PNG });
   await app.db.prepare('update acoes set prazo = ? where id = ?').run('2026-09-15', id); // vencida em relação ao "agora" do teste (22/09)
   return id;
 }
@@ -51,6 +55,9 @@ test('Diretor baixa o relatório executivo da ação a partir da ficha', async (
   // Mais de uma página: o rodapé numera "Página 1 de N" com N > 1 (o texto do PDF do jsPDF vai sem compressão de fluxo dos textos curtos).
   const paginas = (bytes.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
   assert.ok(paginas >= 2, `o relatório de uma ação grande passa de uma página (achou ${paginas})`);
+  const texto = bytes.toString('latin1');
+  assert.equal((texto.match(/\/Subtype\s*\/Image/g) || []).length, 2, 'os dois brasões (esquerda e direita) entram no cabeçalho do PDF');
+  assert.ok(texto.includes('FIMDOREGISTRO'), 'o registro do diário sai por inteiro, até a última palavra');
   assert.deepEqual(p.errosDaPagina, []);
   if (process.env.RELATORIO_SAIDA) fs.copyFileSync(arquivo, process.env.RELATORIO_SAIDA);
 });

@@ -1,5 +1,5 @@
 // Rotas de diretrizes, ações e pedidos de novo prazo.
-import { subarvore } from './db.js';
+import { ancestrais, subarvore } from './db.js';
 import { DIAS_SEM_MOVIMENTO, ESFORCOS, PERFIS_DE_SECAO, PRIORIDADES, STATUS, TRANSICOES, addDays, br, ehISO, porDataDaTarefa } from './logic.js';
 import { falha, h, marks, permit, texto } from './helpers.js';
 import { empresaAtual } from './empresa.js';
@@ -10,7 +10,7 @@ const tiposDeDestino = (v) => listaDe([nomePlural(v, 'centro'), ...(usaTipo(v, '
 
 const MAX_POR_PAGINA = 500; // GET /api/acoes?limite=
 
-export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtual }) {
+export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtual, cfg }) {
   const deSecao = (user) => PERFIS_DE_SECAO.includes(user.perfil); // chefe ou membro: trabalham numa seção
   // Ações que a pessoa enxerga (e altera, conforme o perfil). O chefe e o membro, a árvore da própria seção; a gestão e a
   // Consulta, as que o Diretor vê; o Administrador, todas. Rotas que gravam usam sempre este escopo.
@@ -751,6 +751,18 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
         pode_marcar: !a.encerrada && (acao.pode_executar || (req.user.perfil === 'membro' && !acao.somente_leitura && c.responsavel_id === req.user.id)),
       })),
     };
+  }));
+
+  // Cabeçalho (texto e brasões) do relatório executivo da ação: o mesmo das atas. Vale o cabeçalho próprio da seção da ação ou, se ela não
+  // tem, o da seção mais próxima acima dela que tenha; sem nenhum, o da instituição. Só quem enxerga a ação (leitura) o recebe.
+  app.get('/api/acoes/:id/cabecalho', h(async (req) => {
+    const a = await acaoVisivel(req.user, Number(req.params.id), { leitura: true });
+    for (const secaoId of [a.secao_id, ...(await ancestrais(db, a.secao_id))]) {
+      const c = await q1('select ata_cabecalho, ata_brasao, ata_brasao_esq from secao_cabecalho_ata where secao_id = ? and empresa_id = ?', secaoId, empresaAtual());
+      if (c) return { origem: 'secao', secao_id: secaoId, ata_cabecalho: c.ata_cabecalho, ata_brasao: c.ata_brasao, ata_brasao_esq: c.ata_brasao_esq };
+    }
+    const c = await cfg();
+    return { origem: 'instituicao', ata_cabecalho: c.ata_cabecalho || '', ata_brasao: c.ata_brasao || '', ...(c.ata_brasao_esq !== undefined ? { ata_brasao_esq: c.ata_brasao_esq } : {}) };
   }));
 
   // Ciência de ação recebida: o detalhe chama esta rota quando a ação é nova para quem o abriu. Para quem não

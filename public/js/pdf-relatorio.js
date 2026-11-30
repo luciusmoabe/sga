@@ -158,7 +158,10 @@ export async function baixarPdfRelatorioAcao(acao, { hoje, geradoEm, cabecalho =
     secao(`Últimos registros do diário (${rel.diario.itens.length} de ${rel.diario.total})`);
     for (const d of rel.diario.itens) {
       texto(`${d.data} · ${d.tipo}${d.autor ? ` · ${d.autor}` : ''}${d.tarefa ? ` · tarefa: ${d.tarefa}` : ''}${d.minutos ? ` · ${tempoBR(d.minutos)}` : ''}`, { negrito: true, tam: 9, c: SUAVE, depois: 0.2 });
-      texto(d.texto.length > 420 ? `${d.texto.slice(0, 417)}...` : d.texto, { depois: 1.6 });
+      // O registro sai por inteiro, respeitando as quebras de linha de quem o escreveu (parágrafos e listas).
+      for (const linha of d.texto.split('\n')) { if (linha) texto(linha, { depois: 0.5 }); else y += 1.5; }
+      if (d.referencia) texto(`Referência: ${d.referencia}`, { tam: 9, c: SUAVE, depois: 0.5 });
+      y += 1.2;
     }
   }
 

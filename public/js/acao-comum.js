@@ -577,7 +577,7 @@ export async function abrirAcao(id, aoMudar) {
   const podeImp = !leitura && (!ehMembro || a.pode_executar);
   // A ficha é montada em peças: a versão atual as junta na ordem de sempre; a versão nova agrupa a situação no topo, as tarefas no meio e uma
   // só linha do tempo (registros, impedimentos, pontos de atenção e comentários) no fim. O conteúdo e os controles de cada peça são os mesmos.
-  // O relatório executivo usa o cabeçalho da instituição (`GET /config`), que Consulta e Membro não alcançam; por isso o botão é só dos demais perfis.
+  // O relatório executivo lê o cabeçalho pela rota `GET /acoes/:id/cabecalho`, que as listas fechadas de Consulta e Membro não incluem; por isso o botão é só dos demais perfis.
   const podeRelatorio = ['diretor', 'apoio', 'chefe', 'administrador'].includes(est.user?.perfil);
   const pCopiar = `
     <div class="linha" style="justify-content:flex-end;margin:-6px 0 4px;gap:8px;flex-wrap:wrap">${podeRelatorio ? '<button type="button" class="btn btn-fantasma btn-mini" data-relatorio-pdf>Relatório executivo (PDF)</button>' : ''}<button type="button" class="btn btn-fantasma btn-mini" data-copiar-link>Copiar link da ação</button></div>
@@ -744,8 +744,8 @@ export async function abrirAcao(id, aoMudar) {
       on(dlg, 'click', '[data-relatorio-pdf]', async (el) => {
         el.disabled = true;
         try {
-          const [{ baixarPdfRelatorioAcao }, { carregarCabecalhoAta }] = await Promise.all([import('./pdf-relatorio.js'), import('./ata-cabecalho.js')]);
-          const cabecalho = await carregarCabecalhoAta();
+          // O cabeçalho é o das atas: o da seção da ação (ou da mais próxima acima) quando ela tem um, senão o da instituição.
+          const [{ baixarPdfRelatorioAcao }, cabecalho] = await Promise.all([import('./pdf-relatorio.js'), get(`/acoes/${a.id}/cabecalho`)]);
           await baixarPdfRelatorioAcao(a, { hoje: est.boot.hoje, geradoEm: agora().toISOString(), cabecalho, termos: { peloTopo: peloTopo(), doTopo: doTopo() } });
         } catch (e) { toast(e.message || 'Não foi possível gerar o relatório.', 'erro'); } finally { el.disabled = false; }
       });

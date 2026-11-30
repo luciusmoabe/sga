@@ -1,7 +1,7 @@
 // Relatório executivo da ação: regras puras de public/js/relatorio-acao.js (o desenho do PDF fica em pdf-relatorio.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LIMITES, dataBR, dataHoraBR, etapaDeValidacao, montarRelatorioAcao, nomeDoArquivoRelatorio, origemDaAcao, pontosDeDecisao, situacaoDaAcao, tempoBR } from '../public/js/relatorio-acao.js';
+import { LIMITES, dataBR, dataHoraBR, etapaDeValidacao, montarRelatorioAcao, nomeDoArquivoRelatorio, origemDaAcao, pontosDeDecisao, situacaoDaAcao, tempoBR, textoPorInteiro } from '../public/js/relatorio-acao.js';
 
 const HOJE = '2026-09-22';
 let n = 0;
@@ -144,8 +144,21 @@ test('diário: os mais recentes, até o limite, com tipo por extenso e texto em 
   const r = montarRelatorioAcao(acao({ diario: registros }), { hoje: HOJE });
   assert.equal(r.diario.total, 8);
   assert.equal(r.diario.itens.length, LIMITES.diario);
-  assert.deepEqual(r.diario.itens[0], { data: '17/09/2026', tipo: 'Entrega', autor: 'Marta', tarefa: 'Minuta', texto: 'Registro 8', minutos: 90 });
-  assert.equal(r.diario.itens[4].texto, 'Registro 4');
+  assert.deepEqual(r.diario.itens[0], { data: '17/09/2026', tipo: 'Entrega', autor: 'Marta', tarefa: 'Minuta', texto: 'Registro\n8', referencia: '', minutos: 90 });
+  assert.equal(r.diario.itens[4].texto, 'Registro\n4');
+});
+
+test('diário: o registro sai por inteiro, com as quebras de linha e a referência', () => {
+  const longo = `*Resumo da reunião:*\r\n- ${'Item muito longo da pauta, com bastante texto. '.repeat(30)}\r\n\r\n\r\n\r\n- Segundo item   com   espaços`;
+  const r = montarRelatorioAcao(acao({ diario: [{ id: 1, data: '2026-09-20', tipo: 'andamento', texto: longo, referencia: ' https://exemplo.invalid/ata ', autor_nome: 'Marta' }] }), { hoje: HOJE });
+  const t = r.diario.itens[0].texto;
+  assert.ok(t.length > 1300, 'nada é cortado');
+  assert.ok(t.startsWith('*Resumo da reunião:*\n- Item muito longo'));
+  assert.ok(t.endsWith('- Segundo item com espaços'));
+  assert.ok(!t.includes('...'));
+  assert.ok(!/\n{3,}/.test(t), 'linhas em branco em excesso viram uma só');
+  assert.equal(r.diario.itens[0].referencia, 'https://exemplo.invalid/ata');
+  assert.equal(textoPorInteiro(null), '');
 });
 
 test('o relatório não traz comentários nem dados de outras ações', () => {
