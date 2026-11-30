@@ -18,7 +18,7 @@ const ALTURA_LINHA = 5.6; // mm, ~1.4x o corpo de 11pt
 const RECUO_LISTA = 6;    // mm, do marcador até o texto do item
 
 let carregando;
-function carregarJsPDF() {
+export function carregarJsPDF() {
   if (window.jspdf?.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
   carregando ??= new Promise((resolver, rejeitar) => {
     const s = document.createElement('script');
@@ -28,6 +28,33 @@ function carregarJsPDF() {
     document.head.appendChild(s);
   });
   return carregando;
+}
+
+/** Cabeçalho institucional dos documentos em PDF: o brasão da instituição à esquerda, o da unidade à direita e o texto do cabeçalho ao centro
+ *  (o mesmo da ata). `cabecalho` é o que `GET /config` devolve (`ata_cabecalho`, `ata_brasao_esq`, `ata_brasao`). Desenha a partir de `y` e
+ *  devolve o `y` logo abaixo, já com o respiro antes do corpo. Usado pela ata e pelo relatório executivo, para os dois saírem iguais. */
+export async function desenharCabecalhoPdf(doc, cabecalho = {}, y = MARGEM) {
+  const larguraPagina = doc.internal.pageSize.getWidth();
+  const larguraDisponivel = larguraPagina - MARGEM_ESQ - MARGEM;
+  const brasoes = [];
+  const esq = brasaoEsquerdo(cabecalho);
+  if (esq) {
+    const esquerda = new Image(); esquerda.src = esq; await esquerda.decode();
+    brasoes.push({ imagem: esquerda, x: MARGEM_ESQ });
+  }
+  if (cabecalho.ata_brasao) {
+    const direita = new Image(); direita.src = cabecalho.ata_brasao; await direita.decode();
+    brasoes.push({ imagem: direita, x: larguraPagina - MARGEM - 22 });
+  }
+  for (const { imagem, x } of brasoes) {
+    const escala = Math.min(22 / imagem.naturalWidth, 28 / imagem.naturalHeight);
+    const w = imagem.naturalWidth * escala, h = imagem.naturalHeight * escala;
+    doc.addImage(imagem, 'PNG', x + (22 - w) / 2, y, w, h);
+  }
+  doc.setFont(FONTE, 'bold'); doc.setFontSize(10);
+  const linhasCabecalho = doc.splitTextToSize(cabecalho.ata_cabecalho || '', larguraDisponivel - 54);
+  if (linhasCabecalho.length) doc.text(linhasCabecalho, MARGEM_ESQ + larguraDisponivel / 2, y + 4, { align: 'center' });
+  return y + Math.max(28, linhasCabecalho.length * 4.1) + 10;
 }
 
 function fonteDoTrecho(negrito, italico) {
@@ -85,26 +112,7 @@ export async function baixarPdfAta(ataTexto, { dataReuniao, cabecalho = {} } = {
 
   doc.setFontSize(TAM_TEXTO);
   doc.setTextColor(20, 30, 24);
-  let y = MARGEM;
-  const brasoes = [];
-  const esq = brasaoEsquerdo(cabecalho);
-  if (esq) {
-    const esquerda = new Image(); esquerda.src = esq; await esquerda.decode();
-    brasoes.push({ imagem: esquerda, x: MARGEM_ESQ });
-  }
-  if (cabecalho.ata_brasao) {
-    const direita = new Image(); direita.src = cabecalho.ata_brasao; await direita.decode();
-    brasoes.push({ imagem: direita, x: larguraPagina - MARGEM - 22 });
-  }
-  for (const { imagem, x } of brasoes) {
-    const escala = Math.min(22 / imagem.naturalWidth, 28 / imagem.naturalHeight);
-    const w = imagem.naturalWidth * escala, h = imagem.naturalHeight * escala;
-    doc.addImage(imagem, 'PNG', x + (22 - w) / 2, y, w, h);
-  }
-  doc.setFont(FONTE, 'bold'); doc.setFontSize(10);
-  const linhasCabecalho = doc.splitTextToSize(cabecalho.ata_cabecalho || '', larguraDisponivel - 54);
-  if (linhasCabecalho.length) doc.text(linhasCabecalho, MARGEM_ESQ + larguraDisponivel / 2, y + 4, { align: 'center' });
-  y += Math.max(28, linhasCabecalho.length * 4.1) + 10;
+  let y = await desenharCabecalhoPdf(doc, cabecalho, MARGEM);
   doc.setFont(FONTE, 'normal'); doc.setFontSize(TAM_TEXTO);
   for (const b of blocosDaAta(ataTexto)) {
     if (b.tipo === 'p') {

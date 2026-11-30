@@ -1,7 +1,7 @@
 // Detalhe de uma ação, compartilhado por Diretor, Apoio e Chefe.
 import { aoTopo, doTopo, oTopo, peloTopo } from './vocab.js';
 import { del, get, patch, post } from './api.js';
-import { ehAdmin, ehDiretor, est, podeOperar } from './estado.js';
+import { agora, ehAdmin, ehDiretor, est, podeOperar } from './estado.js';
 import { abrirForm, addDias, br, confirmar, dataHora, esc, fmtMin, on, pilulaStatus, PRIO, toast } from './ui.js';
 
 /** Avisa a casca que as contagens dos selos do menu mudaram (ex.: ação nova aberta). */
@@ -577,8 +577,10 @@ export async function abrirAcao(id, aoMudar) {
   const podeImp = !leitura && (!ehMembro || a.pode_executar);
   // A ficha é montada em peças: a versão atual as junta na ordem de sempre; a versão nova agrupa a situação no topo, as tarefas no meio e uma
   // só linha do tempo (registros, impedimentos, pontos de atenção e comentários) no fim. O conteúdo e os controles de cada peça são os mesmos.
+  // O relatório executivo usa o cabeçalho da instituição (`GET /config`), que Consulta e Membro não alcançam; por isso o botão é só dos demais perfis.
+  const podeRelatorio = ['diretor', 'apoio', 'chefe', 'administrador'].includes(est.user?.perfil);
   const pCopiar = `
-    <div class="linha" style="justify-content:flex-end;margin:-6px 0 4px"><button type="button" class="btn btn-fantasma btn-mini" data-copiar-link>Copiar link da ação</button></div>
+    <div class="linha" style="justify-content:flex-end;margin:-6px 0 4px;gap:8px;flex-wrap:wrap">${podeRelatorio ? '<button type="button" class="btn btn-fantasma btn-mini" data-relatorio-pdf>Relatório executivo (PDF)</button>' : ''}<button type="button" class="btn btn-fantasma btn-mini" data-copiar-link>Copiar link da ação</button></div>
 `;
   const pInfo = `
     ${leitura ? '<div class="info">Somente leitura: você acompanha esta ação, mas quem a altera é a seção responsável.</div>'
@@ -737,6 +739,15 @@ export async function abrirAcao(id, aoMudar) {
       const recarregar = async () => { reabrindo = true; dlg.close(); aoMudar?.(); try { await abrirAcao(a.id, aoMudar); } finally { reabrindo = false; } };
       on(dlg, 'click', '[data-copiar-link]', async () => {
         toast(await copiarTexto(`${location.origin}/#/acao/${a.id}`) ? 'Link da ação copiado.' : 'Não foi possível copiar o link.');
+      });
+      // Relatório executivo da demanda em PDF: o gerador e o cabeçalho com os brasões só são carregados quando o botão é usado.
+      on(dlg, 'click', '[data-relatorio-pdf]', async (el) => {
+        el.disabled = true;
+        try {
+          const [{ baixarPdfRelatorioAcao }, { carregarCabecalhoAta }] = await Promise.all([import('./pdf-relatorio.js'), import('./ata-cabecalho.js')]);
+          const cabecalho = await carregarCabecalhoAta();
+          await baixarPdfRelatorioAcao(a, { hoje: est.boot.hoje, geradoEm: agora().toISOString(), cabecalho, termos: { peloTopo: peloTopo(), doTopo: doTopo() } });
+        } catch (e) { toast(e.message || 'Não foi possível gerar o relatório.', 'erro'); } finally { el.disabled = false; }
       });
       // Atualiza só o topo (contador embutido no selo de status) e o bloco das tarefas: marcar, adicionar,
       // editar ou excluir uma tarefa não fecha e reabre a tela toda (o resto do diálogo — comentários,
