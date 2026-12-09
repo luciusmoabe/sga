@@ -27,7 +27,7 @@ const MEMBRO = [
   ['PATCH', /^\/acoes\/\d+$/],
   ['DELETE', /^\/acoes\/\d+$/],
   ['POST', /^\/acoes\/\d+\/(tempo|comentarios|vista|checklist|impedimentos|impedimentos\/\d+\/resolver|pontos-atencao|diario|duplicar)$/],
-  ['POST', /^\/acoes\/\d+\/checklist\/\d+\/mover$/], // duplicar e mover tarefa: só no que ele executa (a rota confere)
+  ['POST', /^\/acoes\/\d+\/checklist\/(\d+\/mover|lote)$/], // duplicar e mover tarefa: só no que ele executa (a rota confere)
   ['GET', /^\/(modelos-acao|acoes\/\d+\/destinos-de-tarefa)$/], // usa os modelos da seção; quem grava modelo é o chefe
   ['PATCH', /^\/acoes\/\d+\/(checklist|pontos-atencao)\/\d+$/],
   ['DELETE', /^\/acoes\/\d+\/(checklist|diario|comentarios)\/\d+$/],

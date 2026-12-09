@@ -224,3 +224,19 @@ test('criar ação a partir de um modelo: as tarefas vão em POST /acoes, só co
   assert.equal((await call(ANA_CPE, 'POST', '/acoes', { titulo: 'x', prazo: PRAZO, tarefas: 'Minuta' })).status, 400);
   assert.equal((await call(ANA_CPE, 'POST', '/acoes', { titulo: 'x', prazo: PRAZO, tarefas: Array(41).fill('t') })).status, 400);
 });
+
+test('lista colada: cria várias tarefas de uma vez, algumas já concluídas, na ordem, e respeita quem pode', async (t) => {
+  const { db, call, nova } = await demo(t);
+  const id = await nova('Pagamentos de setembro', ['Já existia']);
+  const r = await call(ANA_CPE, 'POST', `/acoes/${id}/checklist/lote`, { itens: [{ texto: 'Processo 1 (OK)', concluido: true }, { texto: '  ' }, { texto: 'Processo 2' }] });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  assert.equal(r.data.criadas, 2);
+  const linhas = await db.prepare('select texto, concluido, concluido_por, ordem from acao_checklist where acao_id = ? order by ordem').all(id);
+  assert.deepEqual(linhas.map((l) => [l.texto, l.concluido, l.ordem]), [['Já existia', 0, 1], ['Processo 1 (OK)', 1, 2], ['Processo 2', 0, 3]]);
+  assert.equal(linhas[1].concluido_por, ANA_CPE);
+  assert.equal((await call(ANA_CPE, 'POST', `/acoes/${id}/checklist/lote`, { itens: [] })).status, 400);
+  assert.equal((await call(ANA_CPE, 'POST', `/acoes/${id}/checklist/lote`, { itens: Array(101).fill({ texto: 'x' }) })).status, 400);
+  assert.equal((await call(BRUNO_COF, 'POST', `/acoes/${id}/checklist/lote`, { itens: [{ texto: 'x' }] })).status, 404);
+  assert.equal((await call(DIRETOR, 'POST', `/acoes/${id}/checklist/lote`, { itens: [{ texto: 'x' }] })).status, 403);
+  assert.equal((await call(LEO_CPE, 'POST', `/acoes/${id}/checklist/lote`, { itens: [{ texto: 'x' }] })).status, 403, 'membro que não executa a ação');
+});

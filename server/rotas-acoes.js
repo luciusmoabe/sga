@@ -1204,6 +1204,30 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     return { ...(await tarefa(iid)), pode_marcar: true };
   }));
 
+  // Várias tarefas de uma vez (lista colada): cada item traz o texto e, se já foi feito, `concluido`. Sem data nem responsável.
+  app.post('/api/acoes/:id/checklist/lote', h(async (req, res) => {
+    const itens = req.body?.itens;
+    if (!Array.isArray(itens) || !itens.length) throw falha(400, 'Cole ao menos uma tarefa.');
+    if (itens.length > 100) throw falha(400, 'Cole até 100 tarefas de cada vez.');
+    const lidos = itens.map((i) => ({ texto: texto(i?.texto, 200), concluido: i?.concluido === true })).filter((i) => i.texto);
+    if (!lidos.length) throw falha(400, 'Cole ao menos uma tarefa.');
+    const a = await acaoVisivel(req.user, Number(req.params.id));
+    await chefeGere(req.user, a);
+    if (a.encerrada) throw falha(409, 'Esta ação já foi encerrada {topo:pelo}.');
+    const quando = agoraISO();
+    const ids = await db.transaction(async () => {
+      let ordem = (await q1('select coalesce(max(ordem), 0) o from acao_checklist where acao_id = ?', a.id)).o;
+      const novos = [];
+      for (const i of lidos) {
+        novos.push((await run('insert into acao_checklist (acao_id, texto, ordem, criado_em, criado_por, concluido, concluido_em, concluido_por) values (?,?,?,?,?,?,?,?)',
+          a.id, i.texto, ++ordem, quando, req.user.id, i.concluido ? 1 : 0, i.concluido ? quando : null, i.concluido ? req.user.id : null)).lastInsertRowid);
+      }
+      return novos;
+    });
+    res.status(201);
+    return { criadas: ids.length, tarefas: await Promise.all(ids.map(async (id) => ({ ...(await tarefa(id)), pode_marcar: true }))) };
+  }));
+
   app.patch('/api/acoes/:id/checklist/:iid', h(async (req) => {
     const id = Number(req.params.id);
     const iid = Number(req.params.iid);

@@ -10,7 +10,7 @@ import { ROTULO_ESFORCO, TIPOS_DE_DIRETRIZ_GERAL, porDataDaTarefa } from './regr
 import { FONTES_DA_LINHA, TIPOS_DIARIO, agruparPorDia, contagemPorFonte, contagens, ehLink, eventosDaLinhaDoTempo, filtrarDiario, filtrarEventos, resumir, rotuloDoDia, rotuloTipo } from './diario.js';
 import { novaInterfaceLigada, temNovaInterface } from './nova-interface.js';
 import { proximoPasso } from './acao-proximo-passo.js';
-import { abrirDuplicar, abrirModelos, abrirMoverTarefa, carregarModelos, salvarComoModelo, tarefasDoTexto } from './modelos-acao.js';
+import { abrirColarLista, abrirDuplicar, abrirModelos, abrirMoverTarefa, carregarModelos, salvarComoModelo, tarefasDoTexto } from './modelos-acao.js';
 
 // ---------- Nova ação da seção e pedido de novo prazo (formulários usados pelas telas e pela ficha) ----------
 /** O chefe cria uma ação para a própria seção (atribuída a alguém da equipe, se quiser); o membro cria só para si. `aoCriar` recarrega a tela de quem chamou. */
@@ -343,7 +343,7 @@ const badgesHTML = (a) => `${pilulaStatus(a)}
 const checklistBlocoHTML = (a, responsaveis) => `
   <h3 style="margin:12px 0 6px">Tarefas${a.checklist.length ? ` <span class="suave pequeno">(${a.checklist_feitos}/${a.checklist_total} feitas)</span>` : ''}</h3>
   ${a.checklist.length ? `<div class="itens">${a.checklist.map((it) => checklistItemHTML(it, gereChecklist(a), !!a.pode_registrar_diario && !a.encerrada && !a.arquivada && !it.concluido && (!!a.pode_executar || it.responsavel_id === est.user?.id))).join('')}</div>` : '<p class="suave pequeno">Nenhuma tarefa.</p>'}
-  ${gereChecklist(a) ? `<div class="tarefa-form" data-nova-tarefa>${tarefaCamposHTML(responsaveis)}<button type="button" class="btn btn-sec" data-add-check>Adicionar tarefa</button></div>` : ''}`;
+  ${gereChecklist(a) ? `<div class="tarefa-form" data-nova-tarefa>${tarefaCamposHTML(responsaveis)}<button type="button" class="btn btn-sec" data-add-check>Adicionar tarefa</button> <button type="button" class="btn btn-fantasma" data-colar-lista>Colar lista</button></div>` : ''}`;
 
 // ---------- Ao direcionar: ações já planejadas para o mesmo prazo ----------
 /** Antes de direcionar, mostra as ações em aberto com o mesmo prazo nas seções alvo (e nas subseções delas),
@@ -828,6 +828,12 @@ export async function abrirAcao(id, aoMudar) {
           dlg.querySelector('[data-nova-tarefa] [data-texto-check]')?.focus();
         } catch (e) { toast(e.message, 'erro'); }
       });
+      on(dlg, 'click', '[data-colar-lista]', () => abrirColarLista(a, (novas) => {
+        a.checklist.push(...novas);
+        a.checklist_total += novas.length;
+        a.checklist_feitos += novas.filter((t) => t.concluido).length;
+        atualizarChecklist();
+      }));
       on(dlg, 'change', '[data-marcar-check]', async (el) => {
         const id = Number(el.dataset.marcarCheck);
         try {

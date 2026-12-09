@@ -4,6 +4,7 @@
 import { del, get, post, put } from './api.js';
 import { est } from './estado.js';
 import { abrirForm, addDias, br, esc, on, toast } from './ui.js';
+import { LIMITE_LOTE, tarefasDaLista } from './lista-tarefas.js';
 
 const PODE_GERIR = ['chefe', 'administrador'];
 
@@ -125,6 +126,37 @@ export async function abrirMoverTarefa(a, tarefa, aoMover) {
       const r = await post(`/acoes/${a.id}/checklist/${tarefa.id}/mover`, { acao_destino_id: Number(d.acao_destino_id) });
       toast(r.responsavel_retirado ? 'Tarefa movida. O responsável foi retirado porque não é da seção da outra ação.' : 'Tarefa movida.');
       aoMover?.(r);
+    },
+  });
+}
+
+/** "Colar lista": cola uma lista (e-mail, WhatsApp, anotações) e cada linha vira uma tarefa da ação; a linha com ✅ entra já concluída. `aoCriar(tarefas)` recebe as criadas. */
+export function abrirColarLista(a, aoCriar) {
+  abrirForm({
+    titulo: 'Colar lista de tarefas',
+    corpo: `<p class="suave pequeno">Ação: <b>${esc(a.titulo)}</b></p>
+      <div class="campo"><label for="cl-texto">Lista (uma tarefa por linha)</label><textarea id="cl-texto" name="lista" rows="8" placeholder="Cole aqui a lista"></textarea>
+        <div class="dica">Marcadores e emojis são retirados; o resto do texto fica como está. A linha marcada com ✅ entra como tarefa já concluída. Data e responsável você define depois.</div></div>
+      <div class="campo"><div id="cl-previa" class="suave pequeno" aria-live="polite">Nenhuma tarefa ainda.</div></div>`,
+    rotulo: 'Criar tarefas',
+    aoAbrir: (dlg) => {
+      const caixa = dlg.querySelector('#cl-texto');
+      const previa = dlg.querySelector('#cl-previa');
+      const atualizar = () => {
+        const itens = tarefasDaLista(caixa.value);
+        const feitas = itens.filter((i) => i.concluido).length;
+        previa.textContent = !itens.length ? 'Nenhuma tarefa ainda.'
+          : `${itens.length} ${itens.length === 1 ? 'tarefa será criada' : 'tarefas serão criadas'}${feitas ? `, ${feitas} já ${feitas === 1 ? 'concluída' : 'concluídas'}` : ''}.${itens.length > LIMITE_LOTE ? ` O limite é ${LIMITE_LOTE} de cada vez.` : ''}`;
+      };
+      caixa.addEventListener('input', atualizar);
+    },
+    aoEnviar: async (d) => {
+      const itens = tarefasDaLista(d.lista);
+      if (!itens.length) throw new Error('Cole ao menos uma tarefa.');
+      if (itens.length > LIMITE_LOTE) throw new Error(`Cole até ${LIMITE_LOTE} tarefas de cada vez.`);
+      const r = await post(`/acoes/${a.id}/checklist/lote`, { itens });
+      toast(`${r.criadas} ${r.criadas === 1 ? 'tarefa criada' : 'tarefas criadas'}.`);
+      aoCriar?.(r.tarefas);
     },
   });
 }

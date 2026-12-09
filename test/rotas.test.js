@@ -22,6 +22,7 @@ const ESPERADAS = [
   'GET /api/atualizacao',
   'POST /api/acoes/:id/duplicar',
   'POST /api/acoes/:id/checklist/:iid/mover',
+  'POST /api/acoes/:id/checklist/lote',
   'POST /api/modelos-acao',
   'PUT /api/modelos-acao/:id',
   'GET /api/auth/config',

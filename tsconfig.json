@@ -25,6 +25,7 @@
     "public/js/acao-proximo-passo.js",
     "public/js/vocabulario.js",
     "public/js/ata-marcacao.js",
-    "public/js/relatorio-acao.js"
+    "public/js/relatorio-acao.js",
+    "public/js/lista-tarefas.js"
   ]
 }

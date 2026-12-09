@@ -93,3 +93,26 @@ test('Chefe: duplica pela ficha, salva como modelo, gerencia modelos e move uma 
   assert.equal((await app.api(CHEFE_COF, 'GET', '/modelos-acao')).dados.length, 0);
   assert.deepEqual(q.errosDaPagina, []);
 });
+
+test('Chefe: cola uma lista na ficha e cada linha vira uma tarefa, a marcada com ✅ já concluída', async (t) => {
+  const app = await subir(t); if (!app) return;
+  const axe = fs.readFileSync(app.caminhoAxe, 'utf8');
+  const a = (await app.api(CHEFE_COF, 'POST', '/acoes', { titulo: 'Pagamentos', prazo: '2026-12-31' })).dados.id;
+  const p = await app.abrir(CHEFE_COF, `#/acao/${a}`);
+  await p.waitForSelector('dialog[open] [data-colar-lista]');
+  await p.click('dialog[open] [data-colar-lista]');
+  await p.waitForSelector('#cl-texto');
+  const lista = ['* ✅📄 020.10550.2026.0022395-56 - Serviços SET26 (OK - LIQUIDADO)', '* ⚠️ 020.10550.2026.0026972-61 - Serviços NOV26 (Aguardando NF)', '* ❌ IDB NOV26 falta chegar NF'];
+  await p.type('#cl-texto', lista.join('\n'));
+  await p.waitForFunction(() => document.querySelector('#cl-previa').textContent.startsWith('3 tarefas serão criadas, 1 já concluída'));
+  assert.deepEqual(await violacoes(p, axe, 'dialog[open]:last-of-type'), [], 'colar lista não tem violações de acessibilidade');
+  await enviar(p, '#cl-texto');
+  await p.waitForFunction(() => document.querySelectorAll('dialog[open] [data-mover-check]').length === 3, { timeout: 10000 });
+  const t3 = (await app.api(CHEFE_COF, 'GET', `/acoes/${a}`)).dados.checklist;
+  assert.deepEqual(t3.map((x) => [x.texto, x.concluido]), [
+    ['020.10550.2026.0022395-56 - Serviços SET26 (OK - LIQUIDADO)', true],
+    ['020.10550.2026.0026972-61 - Serviços NOV26 (Aguardando NF)', false],
+    ['IDB NOV26 falta chegar NF', false],
+  ]);
+  assert.deepEqual(p.errosDaPagina, []);
+});
