@@ -228,7 +228,7 @@ export function configurarPg(url, env = process.env) {
     // O pooler em modo sessão do Supabase aceita ~15 clientes no total: poucas conexões por instância e devolvidas logo.
     max: Number(env.PG_POOL_MAX) || (env.VERCEL ? 3 : 10),
     keepAlive: true,                 // evita refazer TLS (~1 s) em conexões ociosas
-    idleTimeoutMillis: env.VERCEL ? 10_000 : 30_000, // fecha conexões ociosas (10 s na Vercel, para liberar o pooler)
+    idleTimeoutMillis: Number(env.PG_IDLE_MS) || 30_000, // fecha conexões ociosas; 10 s fazia quem lê uma tela e clica de novo pagar outra conexão TLS (~1 s). Com o pooler em modo sessão lotado, reduza com PG_IDLE_MS.
     connectionTimeoutMillis: 5_000,  // erro se não conectar em 5s
   };
 }

@@ -44,6 +44,23 @@ export function createApp(db, { auth = configurarAuth(), provedor, adminAuth, em
     res.set('X-Request-Id', req.id);
     next();
   });
+  // Tempo de cada resposta da API: vai no cabeçalho `Server-Timing` (aparece na aba Rede do navegador) e, se passar do limite
+  // (`SGC_LENTA_MS`, 1000 por padrão), vira uma linha JSON `nivel: "lenta"` no log, com a rota e a duração, sem corpo nem dados pessoais.
+  // Serve para saber, com número, quais telas esperam o servidor.
+  const LENTA_MS = Number(process.env.SGC_LENTA_MS) || 1000;
+  app.use('/api', (req, res, next) => {
+    const t0 = process.hrtime.bigint();
+    const escrever = res.writeHead;
+    res.writeHead = function (...args) {
+      if (!res.headersSent) res.setHeader('Server-Timing', `app;dur=${Number((process.hrtime.bigint() - t0) / 10000n) / 100}`);
+      return escrever.apply(this, args);
+    };
+    res.on('finish', () => {
+      const ms = Number((process.hrtime.bigint() - t0) / 1000000n);
+      if (ms >= LENTA_MS) console.warn(JSON.stringify({ nivel: 'lenta', id: req.id, rota: `${req.method} ${req.baseUrl}${req.route?.path || req.path}`, ms, status: res.statusCode }));
+    });
+    next();
+  });
   // Lembretes da semana: chamado por um agendador (cron da hospedagem), sem sessão, só com o segredo no cabeçalho
   // `Authorization: Bearer ...`. Sem SGC_CRON_SECRET (ou CRON_SECRET, que a Vercel envia sozinha) a rota não existe.
   // `?ensaio=1` só calcula o que seria enviado. Não devolve e-mails, só contagens e identificadores.

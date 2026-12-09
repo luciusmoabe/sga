@@ -1781,3 +1781,14 @@ details.secao-rec > summary:focus-visible { outline: 2px solid var(--ink); outli
 .modelo-linha { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 12px; border: 1px solid var(--line-str); border-radius: 8px; }
 .modelo-linha > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .modelo-linha { flex-direction: column; } }
+
+/* Esqueleto da tela que está carregando (aparece só se a troca de tela demora) */
+#conteudo.esperando { opacity: .5; pointer-events: none; transition: opacity .15s; }
+.esqueleto { display: grid; gap: 12px; }
+.esq-linha { height: 14px; border-radius: 7px; background: var(--line); animation: esq-pulso 1.2s ease-in-out infinite; }
+.esq-titulo { height: 28px; width: min(320px, 60%); }
+.esq-sub { width: min(220px, 40%); margin-bottom: 8px; }
+.esq-curta { width: 55%; }
+.esq-cartao { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+@keyframes esq-pulso { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .esq-linha { animation: none; } }

@@ -534,6 +534,13 @@ function alternarInterface() {
 
 let gen = 0;
 // Barra fina de progresso enquanto a próxima tela carrega (aparece só se demorar mais de ~150 ms).
+// Última tela desenhada e o esqueleto mostrado enquanto a seguinte carrega (veja `renderizar`).
+let ultimaRota = null;
+const ESQUELETO = '<div class="esqueleto" role="status" aria-live="polite"><span class="sr-only">Carregando a tela…</span>'
+  + '<div class="esq-linha esq-titulo"></div><div class="esq-linha esq-sub"></div>'
+  + '<div class="esq-cartao"><div class="esq-linha"></div><div class="esq-linha esq-curta"></div></div>'
+  + '<div class="esq-cartao"><div class="esq-linha"></div><div class="esq-linha esq-curta"></div></div>'
+  + '<div class="esq-cartao"><div class="esq-linha"></div><div class="esq-linha esq-curta"></div></div></div>';
 export async function render() {
   const minha = gen + 1;
   document.body.classList.add('carregando');
@@ -585,8 +592,17 @@ async function renderizar() {
     telaReal = null;
     const novo = document.createElement('div');
     novo.id = 'conteudo';
-    await def.f(novo, { id, q, refresh });
+    // Se a tela nova demora, a pessoa vê na hora que o clique valeu: ao trocar de tela, um esqueleto no lugar da antiga; ao recarregar
+    // a mesma tela, a atual fica esmaecida. Telas rápidas (menos de ~150 ms) não piscam nada.
+    const trocouDeTela = rota !== ultimaRota;
+    const espera = setTimeout(() => {
+      if (minha !== gen || !conteudo.isConnected) return;
+      conteudo.setAttribute('aria-busy', 'true');
+      if (trocouDeTela) conteudo.innerHTML = ESQUELETO; else conteudo.classList.add('esperando');
+    }, 150);
+    try { await def.f(novo, { id, q, refresh }); } finally { clearTimeout(espera); if (conteudo.isConnected) { conteudo.removeAttribute('aria-busy'); conteudo.classList.remove('esperando'); } }
     if (minha !== gen) return;
+    ultimaRota = rota;
     conteudo.replaceWith(novo);
     contarAbertura(telaReal || rota, id);
     atualizarSelo();
