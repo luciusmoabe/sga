@@ -242,13 +242,26 @@ const casaDe = () => (est.user.perfil === 'plataforma' ? '#/empresas' : est.user
 
 
 // O bootstrap (usuário, semana, selo) muda pouco: reaproveitá-lo poupa uma ida ao servidor a cada troca de tela.
-// É refeito depois de 30 s, de qualquer gravação, de novo login ou troca de usuário.
+// É refeito de novo login, troca de usuário e depois de qualquer gravação (o que a pessoa acabou de fazer pode mudar selos e avisos), e a
+// tela espera por ele. Passados 30 s sem gravação, a tela abre na hora com o que já se tem e o bootstrap é renovado por trás (os selos e o
+// trilho se ajustam quando ele chega): antes, toda troca de tela depois de 30 s esperava duas idas ao servidor em fila (bootstrap, depois os dados).
 const VALIDADE_BOOT_MS = 30_000;
 let boot = { em: 0, mutacoes: -1, geracao: -1 };
+let renovandoBoot = null;
+function renovarBootPorTras(geracao, mutacoes) {
+  if (renovandoBoot) return;
+  renovandoBoot = get('/bootstrap').then((novo) => {
+    if (geracao !== sessao.geracao || !est.user || novo?.user?.id !== est.user.id) return;
+    atualizarSessao(novo);
+    boot = { em: Date.now(), mutacoes, geracao };
+    atualizarSelo();
+  }).catch(() => { /* a tela já abriu; a próxima troca tenta de novo */ }).finally(() => { renovandoBoot = null; });
+}
 async function carregarSessao() {
-  const fresco = est.boot && est.user && boot.geracao === sessao.geracao && boot.mutacoes === versao.mutacoes && Date.now() - boot.em < VALIDADE_BOOT_MS;
-  if (fresco) return;
+  const mesmaSessao = est.boot && est.user && boot.geracao === sessao.geracao && boot.mutacoes === versao.mutacoes;
+  if (mesmaSessao && Date.now() - boot.em < VALIDADE_BOOT_MS) return;
   const geracao = sessao.geracao, mutacoes = versao.mutacoes;
+  if (mesmaSessao) { renovarBootPorTras(geracao, mutacoes); return; }
   atualizarSessao(await get('/bootstrap'));
   boot = { em: Date.now(), mutacoes, geracao };
 }

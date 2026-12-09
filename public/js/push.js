@@ -4,7 +4,7 @@
 //   - o pedido de permissão só funciona a partir de um toque do usuário (por isso é um botão, nunca automático);
 //   - no iPhone/iPad os avisos só existem com o app INSTALADO na tela inicial (iOS 16.4 ou mais novo), aberto por esse ícone;
 //   - se o usuário bloquear os avisos, só ele reverte, nas configurações do navegador ou do aparelho.
-import { get, post } from './api.js';
+import { get, post, postLeve } from './api.js';
 import { $, abrirForm, esc, toast } from './ui.js';
 
 const PERFIS_COM_AVISO = ['diretor', 'apoio', 'chefe', 'administrador'];
@@ -158,7 +158,7 @@ function mostrarLembrete(a) {
 }
 
 async function verificarLembretes() {
-  try { for (const a of (await post('/lembretes/verificar')).avisos || []) mostrarLembrete(a); } catch { /* sem rede ou sessão vencida: tenta na próxima */ }
+  try { for (const a of (await postLeve('/lembretes/verificar')).avisos || []) mostrarLembrete(a); } catch { /* sem rede ou sessão vencida: tenta na próxima */ }
 }
 
 /** Liga a verificação enquanto o app estiver aberto: ao entrar, a cada 5 minutos e ao voltar para a aba. */

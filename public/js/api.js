@@ -88,7 +88,7 @@ function _setCache(caminho, dados) {
 }
 // ────────────────────────────────────────────────────────────────────────────
 
-export async function api(caminho, { method = 'GET', corpo } = {}) {
+export async function api(caminho, { method = 'GET', corpo, semInvalidar = false } = {}) {
   const geracao = sessao.geracao;
   // Serve do cache para GETs
   if (method === 'GET') {
@@ -120,7 +120,7 @@ export async function api(caminho, { method = 'GET', corpo } = {}) {
 
   if (caminho === '/bootstrap') sessao.csrf = dados.csrf || null;
   if (method === 'GET') _setCache(caminho, dados);
-  else _invalidarCache(); // mutação invalida todo o cache
+  else if (!semInvalidar) _invalidarCache(); // mutação invalida todo o cache (menos as que não mudam o que as telas mostram)
 
   return dados;
 }
@@ -140,6 +140,8 @@ export function enviarUso(tela, versao) {
     }).catch(() => { /* a contagem é opcional */ });
   } catch { /* idem */ }
 }
+/** POST que não muda nada do que as telas mostram (ex.: verificar lembretes): não esvazia o cache nem manda renovar o bootstrap. */
+export const postLeve = (c, corpo = {}) => api(c, { method: 'POST', corpo, semInvalidar: true });
 export const get   = (c)         => api(c);
 export const post  = (c, corpo = {}) => api(c, { method: 'POST',   corpo });
 export const patch = (c, corpo = {}) => api(c, { method: 'PATCH',  corpo });
