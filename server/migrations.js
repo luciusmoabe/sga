@@ -21,6 +21,7 @@ import { aplicarPontosAtencao } from './migration-pontos-atencao.js';
 import { aplicarDiario } from './migration-diario.js';
 import { aplicarUso } from './migration-uso.js';
 import { aplicarAprovacoes } from './migration-aprovacoes.js';
+import { aplicarModelos } from './migration-modelos.js';
 import { aplicarDiretoriaAdjunta } from './migration-diretoria-adjunta.js';
 import { aplicarPrazosEReuniao } from './migration-prazos-reuniao.js';
 import { aplicarMovimentacao } from './migration-movimentacao.js';
@@ -427,6 +428,13 @@ const MIGRACOES = [
     id: 38, nome: 'aprovacoes',
     async aplicar(db) {
       await aplicarAprovacoes(db);
+      if (db.isPg) await db.exec(sqlSeguranca({ transacao: false }));
+    },
+  },
+  {
+    id: 39, nome: 'modelos_acao',
+    async aplicar(db) {
+      await aplicarModelos(db);
       if (db.isPg) await db.exec(sqlSeguranca({ transacao: false }));
     },
   },

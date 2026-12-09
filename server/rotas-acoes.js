@@ -639,6 +639,10 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     if (externo === '') throw falha(400, 'Informe o nome da entidade que demandou a ação.');
     if (externo && demanda) throw falha(400, 'Uma ação não pode ser, ao mesmo tempo, demanda {topo:do} e de entidade externa. Escolha uma origem.');
     if (externo && interna) throw falha(400, 'Uma demanda externa deve ficar visível {topo:ao}. Desmarque ação interna.');
+    // Tarefas já escritas (vindas de um modelo): só as descrições, na ordem.
+    if (b.tarefas !== undefined && !Array.isArray(b.tarefas)) throw falha(400, 'Informe as tarefas como uma lista.');
+    const tarefasNovas = (b.tarefas || []).map((t) => texto(t, 200)).filter(Boolean);
+    if (tarefasNovas.length > TAREFAS_MAX) throw falha(400, `Uma ação começa com até ${TAREFAS_MAX} tarefas.`);
     const responsavel = (await escolherResponsavel(secaoId, b.responsavel_id)) ?? null;
     if (responsavel && !['chefe', 'administrador'].includes(req.user.perfil)) throw falha(403, 'Só o chefe da seção atribui ações a outras pessoas.');
     res.status(201);
@@ -652,6 +656,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
        values (null, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       secaoId, titulo, detalhe, b.prazo, b.prazo, prioridade, interna, quando, req.user.id, demanda, recebida, responsavel, atribuidoPor, atribuidaEm, externo, esforco, empresaAtual(),
     )).lastInsertRowid;
+    for (const [i, t] of tarefasNovas.entries()) await run('insert into acao_checklist (acao_id, texto, ordem, criado_em, criado_por) values (?,?,?,?,?)', id, t, i + 1, quando, req.user.id);
     const nomeResp = responsavel ? (await q1('select nome from usuarios where id = ? and empresa_id = ?', responsavel, empresaAtual())).nome : null;
     await run(
       'insert into acao_comentarios (acao_id, usuario_id, texto, criado_em) values (?,?,?,?)',
@@ -1244,6 +1249,90 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       const r = await run('delete from acao_checklist where id = ? and acao_id = ?', iid, a.id);
       if (!r.changes) throw falha(404, 'Tarefa não encontrada.');
       return { ok: true, diario_excluidos: Number(n) };
+    });
+  }));
+
+  // ---------- Duplicar a ação e mover tarefa entre ações ----------
+  // Duplicar leva só as descrições: título, detalhe, prioridade e o texto das tarefas escolhidas. Nada de datas, responsável, tempo, status,
+  // diário, comentários, impedimentos, pontos de atenção, pedidos de prazo, validações, origem (demanda do Diretor ou externa) ou reunião.
+  const TAREFAS_MAX = 40;
+  const ABERTA = (a) => !a.encerrada && !a.arquivada && a.status !== 'concluida';
+
+  app.post('/api/acoes/:id/duplicar', permit('chefe', 'membro', 'administrador'), h(async (req, res) => {
+    const b = req.body || {};
+    const a = await acaoVisivel(req.user, Number(req.params.id));
+    await chefeGere(req.user, a); // quem executa a ação a duplica (o membro, só as dele)
+    const titulo = texto(b.titulo, 140);
+    if (!titulo) throw falha(400, 'Informe o título da nova ação.');
+    if (!ehISO(b.prazo)) throw falha(400, 'Informe o prazo da nova ação.');
+    const prioridade = PRIORIDADES.includes(b.prioridade) ? b.prioridade : a.prioridade;
+    const todas = await q('select id, texto from acao_checklist where acao_id = ? order by ordem, id', a.id);
+    let escolhidas = todas;
+    if (b.tarefas !== undefined) {
+      if (!Array.isArray(b.tarefas)) throw falha(400, 'Informe as tarefas a copiar como uma lista.');
+      const ids = new Set(b.tarefas.map(Number));
+      escolhidas = todas.filter((t) => ids.has(Number(t.id)));
+    }
+    const quando = agoraISO();
+    const recebida = !deSecao(req.user) && req.user.secao_id !== a.secao_id ? quando : null;
+    const id = await db.transaction(async () => {
+      const novo = (await run(
+        `insert into acoes (diretriz_id, secao_id, titulo, detalhe, prazo, prazo_original, prioridade, interna, criada_em, criado_por, demanda_diretor, recebida_em, empresa_id)
+         values (null, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        a.secao_id, titulo, a.detalhe || null, b.prazo, b.prazo, prioridade, a.interna ? 1 : 0, quando, req.user.id, recebida, empresaAtual(),
+      )).lastInsertRowid;
+      let ordem = 0;
+      for (const t of escolhidas) {
+        await run('insert into acao_checklist (acao_id, texto, ordem, criado_em, criado_por) values (?,?,?,?,?)', novo, t.texto, ++ordem, quando, req.user.id);
+      }
+      await run('insert into acao_comentarios (acao_id, usuario_id, texto, criado_em) values (?,?,?,?)', novo, req.user.id,
+        `Ação criada como cópia da ação nº ${a.id} (${req.user.nome}). Só as descrições foram copiadas${escolhidas.length ? `, com ${escolhidas.length} ${escolhidas.length === 1 ? 'tarefa' : 'tarefas'}` : ''}.`, quando);
+      return novo;
+    });
+    res.status(201);
+    return { ...acaoOut(await q1(`${SELECT_ACAO} where a.id = ? and a.empresa_id = ?`, id, empresaAtual())), tarefas_copiadas: escolhidas.length };
+  }));
+
+  // Ações para onde a tarefa pode ir: as que a pessoa executa, ainda abertas, fora a própria.
+  app.get('/api/acoes/:id/destinos-de-tarefa', permit('chefe', 'membro', 'administrador'), h(async (req) => {
+    const a = await acaoVisivel(req.user, Number(req.params.id));
+    await chefeGere(req.user, a);
+    const v = await visiveisAcoes(req.user);
+    const linhas = await q(`${SELECT_ACAO} where ${v.where} and a.id <> ? and a.encerrada = 0 and a.arquivada = 0 and a.status <> 'concluida' order by a.titulo, a.id limit 500`, ...v.params, a.id);
+    return linhas.filter((x) => executa(req.user, x)).map((x) => ({ id: x.id, titulo: x.titulo, prazo: x.prazo, status: x.status, secao_sigla: x.secao_sigla || null, mesma_secao: x.secao_id === a.secao_id }));
+  }));
+
+  app.post('/api/acoes/:id/checklist/:iid/mover', permit('chefe', 'membro', 'administrador'), h(async (req) => {
+    const iid = Number(req.params.iid);
+    const destinoId = Number(req.body?.acao_destino_id);
+    if (!Number.isSafeInteger(destinoId) || destinoId <= 0) throw falha(400, 'Escolha a ação que vai receber a tarefa.');
+    const origem = await acaoVisivel(req.user, Number(req.params.id));
+    await chefeGere(req.user, origem);
+    if (origem.id === destinoId) throw falha(400, 'A tarefa já está nessa ação. Escolha outra.');
+    const destino = await acaoVisivel(req.user, destinoId).catch(() => { throw falha(404, 'Ação de destino não encontrada entre as suas.'); });
+    await chefeGere(req.user, destino); // só para ações que a pessoa executa, como as dela
+    if (origem.encerrada || destino.encerrada) throw falha(409, 'Ação encerrada {topo:pelo} não recebe nem perde tarefas.');
+    if (!ABERTA(destino)) throw falha(409, 'A ação de destino está concluída ou arquivada. Escolha uma ação em andamento.');
+    if (origem.arquivada) throw falha(409, 'A ação de origem está arquivada.');
+    return db.transaction(async () => {
+      const item = await q1('select * from acao_checklist where id = ? and acao_id = ?', iid, origem.id);
+      if (!item) throw falha(404, 'Tarefa não encontrada.');
+      const { n } = await q1('select count(*) as n from acao_diario where tarefa_id = ? and acao_id = ?', iid, origem.id);
+      if (Number(n) > 0) {
+        throw falha(409, `Esta tarefa tem ${n} ${Number(n) === 1 ? 'registro' : 'registros'} no diário de progresso e não pode mudar de ação, para o histórico continuar no lugar certo. Crie a tarefa na outra ação e conclua esta.`);
+      }
+      // O responsável da tarefa precisa ser alguém da seção da ação que a recebe; se não for, a tarefa chega sem responsável.
+      const responsavelLimpo = item.responsavel_id && !(await responsaveisDa(destino)).some((u) => u.id === item.responsavel_id);
+      const ordem = (await q1('select coalesce(max(ordem), 0) + 1 o from acao_checklist where acao_id = ?', destino.id)).o;
+      await run('update acao_checklist set acao_id = ?, ordem = ?, responsavel_id = ? where id = ? and acao_id = ?',
+        destino.id, ordem, responsavelLimpo ? null : item.responsavel_id, iid, origem.id);
+      const quando = agoraISO();
+      await run('insert into acao_comentarios (acao_id, usuario_id, texto, criado_em) values (?,?,?,?)', origem.id, req.user.id,
+        `Tarefa "${item.texto}" movida para a ação nº ${destino.id} (${destino.titulo}) por ${req.user.nome}.`, quando);
+      await run('insert into acao_comentarios (acao_id, usuario_id, texto, criado_em) values (?,?,?,?)', destino.id, req.user.id,
+        `Tarefa "${item.texto}" recebida da ação nº ${origem.id} (${origem.titulo}) por ${req.user.nome}.${responsavelLimpo ? ' O responsável da tarefa foi retirado porque não é da seção desta ação.' : ''}`, quando);
+      await movimentou(destino.id, empresaAtual()); // a rota só marca a ação da URL (a de origem)
+      return { ...(await tarefa(iid)), pode_marcar: true, acao_id: destino.id, responsavel_retirado: !!responsavelLimpo };
     });
   }));
 

@@ -1776,3 +1776,8 @@ details.secao-rec > summary:focus-visible { outline: 2px solid var(--ink); outli
   .ficha-gestao-acoes .btn, .ficha-gestao-perigo .btn { width: 100%; justify-content: center; }
   .ficha-gestao-perigo { margin-left: 0; padding-top: 10px; border-top: 1px dashed var(--line); }
 }
+
+/* Modelos de ação: lista da janela "Modelos de ação" */
+.modelo-linha { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 12px; border: 1px solid var(--line-str); border-radius: 8px; }
+.modelo-linha > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .modelo-linha { flex-direction: column; } }

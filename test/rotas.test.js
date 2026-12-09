@@ -7,6 +7,7 @@ import { createApp } from '../server/app.js';
 
 const ESPERADAS = [
   'DELETE /api/acoes/:id',
+  'DELETE /api/modelos-acao/:id',
   'DELETE /api/reunioes/:id/decisoes/:decisaoId',
   'DELETE /api/secoes/:id',
   'DELETE /api/usuarios/:id',
@@ -14,9 +15,15 @@ const ESPERADAS = [
   'GET /api/acoes',
   'GET /api/acoes/:id',
   'GET /api/acoes/:id/cabecalho',
+  'GET /api/acoes/:id/destinos-de-tarefa',
+  'GET /api/modelos-acao',
   'GET /api/acoes/:id/executores',
   'GET /api/acoes/:id/responsaveis',
   'GET /api/atualizacao',
+  'POST /api/acoes/:id/duplicar',
+  'POST /api/acoes/:id/checklist/:iid/mover',
+  'POST /api/modelos-acao',
+  'PUT /api/modelos-acao/:id',
   'GET /api/auth/config',
   'GET /api/saude',
   'GET /api/push/config',

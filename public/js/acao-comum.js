@@ -10,6 +10,7 @@ import { ROTULO_ESFORCO, TIPOS_DE_DIRETRIZ_GERAL, porDataDaTarefa } from './regr
 import { FONTES_DA_LINHA, TIPOS_DIARIO, agruparPorDia, contagemPorFonte, contagens, ehLink, eventosDaLinhaDoTempo, filtrarDiario, filtrarEventos, resumir, rotuloDoDia, rotuloTipo } from './diario.js';
 import { novaInterfaceLigada, temNovaInterface } from './nova-interface.js';
 import { proximoPasso } from './acao-proximo-passo.js';
+import { abrirDuplicar, abrirModelos, abrirMoverTarefa, carregarModelos, salvarComoModelo, tarefasDoTexto } from './modelos-acao.js';
 
 // ---------- Nova ação da seção e pedido de novo prazo (formulários usados pelas telas e pela ficha) ----------
 /** O chefe cria uma ação para a própria seção (atribuída a alguém da equipe, se quiser); o membro cria só para si. `aoCriar` recarrega a tela de quem chamou. */
@@ -17,9 +18,15 @@ export async function abrirNovaAcaoDaSecao(aoCriar) {
     // O chefe já cria a ação atribuída a um membro da equipe; o membro cria só para si.
     const podeAtribuir = ['chefe', 'administrador'].includes(est.user.perfil);
     const equipe = podeAtribuir ? (await get('/equipe').catch(() => [])).filter((m) => m.ativo) : [];
+    const modelos = await carregarModelos();
+    const gerenciaModelos = ['chefe', 'administrador'].includes(est.user.perfil);
     abrirForm({
       titulo: 'Nova ação da seção',
       corpo: `
+        ${modelos.length || gerenciaModelos ? `<div class="campo"><label for="na-modelo">Começar de um modelo (opcional)</label>
+          <div class="linha" style="gap:8px;align-items:center"><select id="na-modelo" style="flex:1"><option value="">Sem modelo</option>${modelos.map((m) => `<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select>
+          <button type="button" class="btn btn-sec btn-mini" id="na-modelos">${gerenciaModelos ? 'Gerenciar modelos' : 'Ver modelos'}</button></div>
+          <div class="dica" id="na-modelo-dica">O modelo preenche o título, o detalhamento, a prioridade e as tarefas. Você ajusta o que precisar antes de criar.</div></div>` : ''}
         <div class="campo"><label for="na-titulo">Título da ação</label><input id="na-titulo" name="titulo" required maxlength="140" placeholder="Ex.: Mapear processos internos"></div>
         <div class="campo"><label for="na-detalhe">Detalhamento (opcional)</label><textarea id="na-detalhe" name="detalhe" placeholder="Orientações e contexto"></textarea></div>
         <div class="grade" style="grid-template-columns:1fr 1fr;gap:12px">
@@ -31,9 +38,24 @@ export async function abrirNovaAcaoDaSecao(aoCriar) {
           <select id="na-resp" name="responsavel_id"><option value="">Eu mesmo (sem delegar)</option>${equipe.map((m) => `<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select>
           <div class="dica">Ao concluir, a ação de um membro da equipe aguarda a sua validação.</div></div>` : ''}
         <div class="campo"><label>De onde veio esta demanda?</label><div class="dica" style="margin-bottom:6px">Deixe em branco se foi uma decisão da própria seção.</div>${origemCamposHTML()}</div>
+        <div class="campo"><label for="na-tarefas">Tarefas iniciais (opcional, uma por linha)</label><textarea id="na-tarefas" name="tarefas" rows="3" placeholder="Uma tarefa em cada linha"></textarea><div class="dica">Data e responsável de cada tarefa você define depois, na ficha da ação.</div></div>
         ${est.user.perfil === 'chefe' ? `<div class="escolha" style="margin-top:8px"><label><input type="checkbox" name="interna" value="1"> Ação interna da subseção (não exibida na pauta executiva ${doTopo()})</label></div>` : ''}`,
       rotulo: 'Criar ação',
-      aoAbrir: (dlg) => ligarOrigem(dlg),
+      aoAbrir: (dlg) => {
+        ligarOrigem(dlg);
+        const campo = (n) => dlg.querySelector(`[name="${n}"]`);
+        dlg.querySelector('#na-modelo')?.addEventListener('change', (ev) => {
+          const m = modelos.find((x) => x.id === Number(ev.target.value));
+          if (!m) return;
+          campo('titulo').value = m.titulo;
+          campo('detalhe').value = m.detalhe || '';
+          campo('prioridade').value = m.prioridade;
+          campo('tarefas').value = m.tarefas.join('\n');
+          campo('tarefas').rows = Math.min(8, Math.max(3, m.tarefas.length));
+        });
+        // A lista de modelos é outra janela: fecha esta e volta a ela quando a lista fechar.
+        dlg.querySelector('#na-modelos')?.addEventListener('click', () => { dlg.close(); abrirModelos({ aoFechar: () => abrirNovaAcaoDaSecao(aoCriar) }).catch((e) => toast(e.message, 'erro')); });
+      },
       aoEnviar: async (d) => {
         const origem = lerOrigem(d);
         await post('/acoes', {
@@ -44,6 +66,7 @@ export async function abrirNovaAcaoDaSecao(aoCriar) {
           prioridade: d.prioridade,
           interna: d.interna === '1',
           ...(d.esforco ? { esforco: d.esforco } : {}),
+          ...(tarefasDoTexto(d.tarefas).length ? { tarefas: tarefasDoTexto(d.tarefas) } : {}),
           ...origem,
           ...(d.responsavel_id ? { responsavel_id: Number(d.responsavel_id) } : {}),
         });
@@ -300,7 +323,8 @@ const checklistItemHTML = (it, editavel, podeRegistrar = false) => `<div class="
     ${it.diario_total || podeRegistrar ? `<div class="tarefa-diario">${it.diario_total ? `<button type="button" class="btn btn-fantasma btn-mini" data-ver-diario="${it.id}">${it.diario_total} registro${it.diario_total === 1 ? '' : 's'} no diário</button>` : ''}
       ${podeRegistrar ? `<button type="button" class="btn btn-fantasma btn-mini" data-registrar-tarefa="${it.id}" aria-label="Registrar andamento da tarefa: ${esc(it.texto)}">+ Registrar</button>` : ''}</div>` : ''}
   </div>
-  ${editavel ? `<button type="button" class="btn btn-fantasma btn-mini" data-excluir-check="${it.id}" aria-label="Excluir tarefa: ${esc(it.texto)}">Excluir</button>` : ''}
+  ${editavel ? `<button type="button" class="btn btn-fantasma btn-mini" data-mover-check="${it.id}" aria-label="Mover para outra ação a tarefa: ${esc(it.texto)}">Mover</button>
+  <button type="button" class="btn btn-fantasma btn-mini" data-excluir-check="${it.id}" aria-label="Excluir tarefa: ${esc(it.texto)}">Excluir</button>` : ''}
 </div>`;
 /** Formulário de uma tarefa (nova ou em edição): texto, data de execução e responsável. */
 const tarefaCamposHTML = (responsaveis, it = {}) => `
@@ -700,12 +724,15 @@ export async function abrirAcao(id, aoMudar) {
   const podeArquivar = !(leitura || ehMembro) && ((!a.demandada_diretor && !a.demandada_chefe) || (a.demanda_diretor && !a.diretriz_id) || ehAdmin());
   const botaoArquivar = podeArquivar
     ? (a.arquivada ? '<button type="button" class="btn btn-sec btn-mini" data-desarquivar>Desarquivar ação</button>' : '<button type="button" class="btn btn-sec btn-mini" data-arquivar>Arquivar ação</button>') : '';
+  const podeCopiar = a.pode_executar && !leitura && ['chefe', 'membro', 'administrador'].includes(est.user.perfil);
+  const botaoDuplicar = podeCopiar ? '<button type="button" class="btn btn-sec btn-mini" data-duplicar>Duplicar ação</button>' : '';
+  const botaoModelo = podeCopiar && ['chefe', 'administrador'].includes(est.user.perfil) ? '<button type="button" class="btn btn-sec btn-mini" data-salvar-modelo>Salvar como modelo</button>' : '';
   const botaoExcluir = a.pode_excluir ? '<button type="button" class="btn btn-perigo btn-mini" data-excluir>Excluir ação</button>' : '';
   const avisoSemArquivar = !(leitura || ehMembro) && !podeArquivar
     ? `<p class="suave pequeno ficha-gestao-aviso"><i>${a.demandada_chefe ? 'Esta ação foi direcionada pelo chefe da seção acima e não pode ser arquivada por quem a recebeu.' : `Esta ação foi demandada ${peloTopo()} e não pode ser excluída nem arquivada pela seção.`}</i></p>` : '';
-  const pRodape = botaoEditar || botaoRedirecionar || botaoArquivar || botaoExcluir || avisoSemArquivar ? `
+  const pRodape = botaoEditar || botaoRedirecionar || botaoArquivar || botaoDuplicar || botaoExcluir || avisoSemArquivar ? `
     <div class="ficha-gestao" role="group" aria-label="Gerenciar a ação">
-      ${botaoEditar || botaoRedirecionar || botaoArquivar ? `<div class="ficha-gestao-acoes">${botaoEditar}${botaoRedirecionar}${botaoArquivar}</div>` : ''}
+      ${botaoEditar || botaoRedirecionar || botaoArquivar || botaoDuplicar ? `<div class="ficha-gestao-acoes">${botaoEditar}${botaoDuplicar}${botaoModelo}${botaoRedirecionar}${botaoArquivar}</div>` : ''}
       ${botaoExcluir ? `<div class="ficha-gestao-perigo">${botaoExcluir}</div>` : ''}
       ${avisoSemArquivar}
     </div>` : '';
@@ -885,6 +912,13 @@ export async function abrirAcao(id, aoMudar) {
         try { await validarAcao(a.id); dlg.close(); aoMudar?.(); } catch (e) { toast(e.message, 'erro'); }
       });
       on(dlg, 'click', '[data-editar-acao]', () => abrirEditarAcao(a, recarregar));
+      // A cópia é outra ação: depois de criada, a ficha dela abre no lugar desta.
+      on(dlg, 'click', '[data-duplicar]', () => abrirDuplicar(a, (nova) => { dlg.close(); aoMudar?.(); abrirAcao(nova.id, aoMudar); }));
+      on(dlg, 'click', '[data-salvar-modelo]', () => salvarComoModelo(a));
+      on(dlg, 'click', '[data-mover-check]', (el) => {
+        const tarefa = a.checklist.find((x) => x.id === Number(el.dataset.moverCheck));
+        if (tarefa) abrirMoverTarefa(a, tarefa, recarregar).catch((e) => toast(e.message, 'erro'));
+      });
       on(dlg, 'click', '[data-descrever]', () => abrirDescrever(a, recarregar));
       // Quem redireciona continua vendo a ação (o chefe só move dentro da própria árvore).
       on(dlg, 'click', '[data-redirecionar]', () => abrirRedirecionar(a, recarregar).catch((e) => toast(e.message, 'erro')));

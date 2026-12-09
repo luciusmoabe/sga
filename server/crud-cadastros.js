@@ -77,6 +77,7 @@ export const REFERENCIAS_DE_USUARIO = [
           ['pontos_atencao','criado_por','pontos de atenção registrados'],
           ['acao_diario','criado_por','registros do diário de progresso'],
           ['acao_aprovacoes','aprovada_por','aprovações de ações'],
+          ['acao_modelos','criado_por','modelos de ação'],
           ['pontos_atencao','situacao_por','pontos de atenção ativados ou inativados'],
           ['atualizacoes_equipe','usuario_id','atualizações semanais da equipe'],
           ['avisos','criado_por','avisos'],

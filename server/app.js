@@ -14,6 +14,7 @@ import { rotasSemana } from './rotas-semana.js';
 import { rotasReunioes } from './reunioes.js';
 import { rotasAvisos } from './rotas-avisos.js';
 import { rotasUso } from './rotas-uso.js';
+import { rotasModelos } from './rotas-modelos.js';
 import { rotasPlataforma } from './rotas-plataforma.js';
 import { rotasProdutividade } from './rotas-produtividade.js';
 import { rotasCabecalhoAta } from './ata-cabecalho.js';
@@ -104,6 +105,7 @@ export function createApp(db, { auth = configurarAuth(), provedor, adminAuth, em
   rotasReunioes(app, { ...ctx, criarDiretriz });
   rotasAvisos(app, ctx);
   rotasUso(app, ctx);
+  rotasModelos(app, ctx);
   rotasPlataforma(app, { ...ctx, auth, adminAuth: contas });
   rotasCabecalhoAta(app, ctx);
 
