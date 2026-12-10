@@ -195,6 +195,29 @@ button { cursor: pointer; border: 0; }
 
 /* ---------- Trilho da Semana ---------- */
 .ma-ocultar { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 0.9rem; cursor: pointer; }
+/* Quadro (kanban) das ações */
+.ma-visao { margin-left: auto; }
+.quadro { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 12px; align-items: start; overflow-x: auto; padding-bottom: 8px; }
+.quadro-coluna { background: var(--pale); border: 1px solid var(--line-str); border-radius: 10px; padding: 10px; min-height: 140px; }
+.quadro-coluna.alvo { outline: 2px dashed var(--ink-2); outline-offset: 2px; }
+.quadro-titulo { display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; margin: 0 0 8px; }
+.quadro-conta { font-weight: 600; color: var(--muted); }
+.quadro-itens { display: flex; flex-direction: column; gap: 8px; }
+.quadro-cartao { background: var(--card); border: 1px solid var(--line-str); border-radius: 8px; padding: 10px; cursor: grab; }
+.quadro-cartao.atrasada { border-left: 4px solid var(--vermelho); }
+.quadro-cartao.arrastando { opacity: 0.5; }
+.quadro-cartao h4 { margin: 0 0 4px; font-size: 0.95rem; }
+.quadro-titulo-acao { all: unset; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.quadro-titulo-acao:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+.quadro-cartao.solta-antes { box-shadow: 0 -3px 0 var(--ink-2); }
+.quadro-cartao.solta-depois { box-shadow: 0 3px 0 var(--ink-2); }
+.quadro-itens.solta-fim { padding-bottom: 14px; box-shadow: inset 0 -3px 0 var(--ink-2); }
+.quadro-vazio { margin: 4px 0; }
+.quadro-cartao { -webkit-touch-callout: none; }
+.quadro-fantasma { position: fixed; z-index: 1000; pointer-events: none; opacity: 0.92; box-shadow: 0 8px 24px rgba(0,0,0,.25); transform: rotate(1.5deg); margin: 0; }
+body.arrastando-toque { user-select: none; -webkit-user-select: none; overscroll-behavior: contain; }
+body.arrastando-toque .quadro-cartao { user-select: none; -webkit-user-select: none; }
+@media (max-width: 760px) { .quadro { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 82%; scroll-snap-type: x mandatory; } .quadro-coluna { scroll-snap-align: start; } }
 .trilho-alternar { display: flex; justify-content: flex-end; margin: 0 0 4px; }
 .trilho {
   background: var(--card);
