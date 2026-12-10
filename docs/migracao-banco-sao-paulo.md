@@ -9,44 +9,45 @@
 ## O que você precisa
 
 - Acesso ao painel do Supabase (para criar o projeto) e à Vercel (variáveis de ambiente).
-- `pg_dump` e `psql` na versão 17 (a do Supabase) no computador de quem fizer a migração.
+- Node 24 e o repositório do Agilis (`npm install`) no computador de quem fizer a migração. **Não precisa de `pg_dump` nem de `psql`**: o esquema vai por um arquivo SQL colado no SQL Editor e os dados são copiados por `scripts/copiar-banco.mjs`, que usa só o driver `pg` do próprio projeto.
 - Uma janela curta (cerca de 30 minutos) **fora da reunião de terça, 10h**, com aviso aos usuários para não registrarem nada durante a troca.
 
 ## Passo 1: criar o banco novo
 
 1. No Supabase, crie um projeto novo, região **South America (São Paulo)**, com um nome claro (ex.: `agilis-sp`). Guarde a senha do banco.
-2. Em Connect, copie a string do **pooler em modo sessão** (porta 5432), a mesma modalidade usada hoje. Chame-a de `NOVO_URL`.
-3. Não crie tabelas nem ative nada no projeto novo: o dump traz o esquema inteiro.
+2. Em Connect, copie a string do **pooler em modo sessão** (porta 5432), a mesma modalidade usada hoje. Chame-a de `NOVO_URL`. O `DATABASE_URL` de hoje é o `ANTIGO_URL`.
+3. No SQL Editor do projeto novo, cole e rode `scripts/criar-banco-supabase.sql`. Ele cria as 48 tabelas na versão 39 das migrações, liga a RLS e revoga o acesso público, tudo numa transação, e **recusa rodar** num banco que já tenha tabelas do Agilis. Não rode o bloco comentado do final (ele é só para um banco novo sem dados a copiar).
+   Se houver migração nova depois da 39, este arquivo precisa ser gerado de novo (o cabeçalho explica) ou a migração aplicada no banco novo com `npm run migrate -- --postgres` antes da cópia.
 
 ## Passo 2: ensaio (sem tocar na produção)
 
-1. Dump do banco atual (`ANTIGO_URL` é o `DATABASE_URL` de hoje). Só o esquema `public`; o `auth` do Supabase não entra:
+1. Veja o que será copiado, sem gravar nada (confere o esquema dos dois lados, mostra as contagens e exige destino vazio):
 
    ```bash
-   pg_dump "$ANTIGO_URL" --schema=public --no-owner --format=custom --file=agilis.dump
+   COPIAR_ORIGEM_URL="$ANTIGO_URL" COPIAR_DESTINO_URL="$NOVO_URL" node scripts/copiar-banco.mjs --ensaio
    ```
 
-2. Restaure no banco novo:
+2. Copie de verdade (uma transação no destino: se falhar, nada fica gravado; as sequências de id são ajustadas e as contagens das duas pontas são comparadas no fim):
 
    ```bash
-   pg_restore --no-owner --dbname="$NOVO_URL" --clean --if-exists agilis.dump
+   COPIAR_ORIGEM_URL="$ANTIGO_URL" COPIAR_DESTINO_URL="$NOVO_URL" node scripts/copiar-banco.mjs
    ```
 
-3. Confira que nada se perdeu: `scripts/contagem-registros.js` (ou `select count(*)` das tabelas principais nos dois bancos) deve dar os mesmos números, e `select max(id) from schema_migrations` deve dar 39 (ou a última versão em uso).
-4. Rode o migrador no banco novo; ele deve responder que não há nada a aplicar:
+   O banco antigo só é lido. Para repetir o ensaio, apague as tabelas do projeto novo (ou crie outro) e rode o SQL do Passo 1 de novo.
+3. Rode o migrador no banco novo; ele deve responder que não há nada a aplicar (a cópia traz `schema_migrations`):
 
    ```bash
    SGC_MIGRATION_DATABASE_URL="$NOVO_URL" npm run migrate -- --postgres
    ```
 
-5. Reaplique as restrições de acesso (é idempotente), pelo SQL Editor do projeto novo: `server/seguranca-supabase.sql`. Depois rode `scripts/diagnostico-supabase.sql` e confira que as tabelas têm RLS ligado.
-6. Suba o Agilis localmente com `DATABASE_URL="$NOVO_URL"` (e o `SUPABASE_URL` de sempre), entre, abra algumas telas e confira os dados.
-7. Meça a diferença: `curl -s -D - https://SEU_DOMINIO/api/saude | grep -i server-timing`. Depois do corte, o `app;dur` deve ficar abaixo de 10 ms (hoje, 17 ms) e o tempo total de `curl -w "%{time_total}"` deve cair muito.
+4. Rode `scripts/diagnostico-supabase.sql` no SQL Editor do projeto novo e confira que as tabelas têm RLS ligado.
+5. Suba o Agilis localmente com `DATABASE_URL="$NOVO_URL"` (e o `SUPABASE_URL` de sempre), entre, abra algumas telas e confira os dados.
+6. Meça a diferença: `curl -s -D - https://SEU_DOMINIO/api/saude | grep -i server-timing`. Depois do corte, o `app;dur` deve ficar abaixo de 10 ms (hoje, 17 ms) e o tempo total de `curl -w "%{time_total}"` deve cair muito.
 
 ## Passo 3: o corte (janela combinada)
 
 1. Avise os usuários: "Agilis em manutenção por cerca de 30 minutos; não registre nada."
-2. Repita o dump e o restore do Passo 2 (itens 1 a 5), agora valendo: o dump novo captura tudo até aquele momento. O que for gravado depois dele **não** estará no banco novo, por isso o aviso.
+2. Apague as tabelas do projeto novo, rode de novo o SQL do Passo 1 e a cópia do Passo 2 (itens 2 e 3), agora valendo: a cópia captura tudo até aquele momento. O que for gravado depois dele **não** estará no banco novo, por isso o aviso.
 3. Na Vercel, em Settings → Environment Variables (Production), troque `DATABASE_URL` por `NOVO_URL`. Guarde o valor antigo num lugar seguro (rollback).
 4. No repositório, fixe a região da função em São Paulo e faça o deploy. Em `vercel.json`, acrescente na raiz:
 
@@ -70,7 +71,7 @@ Se algo der errado até o fim da janela: volte `DATABASE_URL` ao valor antigo, r
 ## Pontos de atenção
 
 - **Login continua no projeto antigo.** Se esse projeto for pausado ou apagado, ninguém entra. Mantenha-o ativo enquanto o Agilis usar o Supabase Auth dele. Mover também o Auth (exportar `auth.users` mantendo os mesmos UUIDs e atualizar `auth_contas.projeto`) é possível, mas é outra operação e não é necessária para o ganho de velocidade.
-- **Sessões.** As sessões (`auth_sessoes_senha`) vão junto no dump e continuam valendo; se preferir, peça que todos entrem de novo.
+- **Sessões.** As sessões (`auth_sessoes_senha`) vão junto na cópia e continuam valendo; se preferir, peça que todos entrem de novo.
 - **Conexões.** Mantenha o pooler em modo sessão e o `PG_POOL_MAX` atual. Se o novo projeto tiver outro limite de clientes, ajuste `PG_POOL_MAX` e `PG_IDLE_MS` na Vercel.
 - **Dados pessoais.** O banco passa a ficar em território brasileiro, o que simplifica o tratamento de dados pessoais; registre a mudança onde a instituição guarda a lista de operadores e locais de armazenamento.
 - **Reunião de terça.** Não faça o corte perto do horário da reunião; deixe pelo menos um dia de folga antes dela para poder voltar atrás com calma.
