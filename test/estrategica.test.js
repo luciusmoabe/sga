@@ -32,7 +32,7 @@ async function demo(t) {
   return { db, call, nova };
 }
 
-test('Diretor, Apoio e Administrador marcam e desmarcam; a marca aparece na lista e na ficha e fica no histórico', async (t) => {
+test('Diretor, Apoio, Administrador e o chefe da seção marcam e desmarcam; a marca aparece na lista e na ficha e fica no histórico', async (t) => {
   const { call, nova } = await demo(t);
   const id = await nova('Entrega estratégica do semestre');
   assert.equal((await call(ANA_CPE, 'GET', `/acoes/${id}`)).data.estrategica, false, 'nasce sem a marca');
@@ -54,16 +54,29 @@ test('Diretor, Apoio e Administrador marcam e desmarcam; a marca aparece na list
   assert.equal(textos.filter((x) => x === 'Marca de ação estratégica removida.').length, 3);
 });
 
-test('o chefe, o membro e a consulta veem a estrela mas não a mudam', async (t) => {
-  const { call, nova } = await demo(t);
-  const id = await nova('Ação com estrela');
-  await call(DIRETOR, 'POST', `/acoes/${id}/estrategica`, { estrategica: true });
+test('o chefe marca as ações da própria seção, mas não as de outra seção; Membro e Consulta não marcam', async (t) => {
+  const { db, call, nova } = await demo(t);
+  const id = await nova('Ação do CPE');
   const dela = await call(ANA_CPE, 'GET', `/acoes/${id}`);
-  assert.equal(dela.data.estrategica, true, 'o chefe da seção vê a estrela');
-  assert.equal(dela.data.pode_marcar_estrategica, false);
-  assert.equal((await call(ANA_CPE, 'POST', `/acoes/${id}/estrategica`, { estrategica: false })).status, 403);
-  assert.equal((await call(BRUNO_COF, 'POST', `/acoes/${id}/estrategica`, { estrategica: false })).status, 403);
+  assert.equal(dela.data.pode_marcar_estrategica, true, 'a ficha libera o botão ao chefe da seção');
+  const liga = await call(ANA_CPE, 'POST', `/acoes/${id}/estrategica`, { estrategica: true });
+  assert.equal(liga.status, 200, JSON.stringify(liga.data));
+  assert.equal((await call(DIRETOR, 'GET', `/acoes/${id}`)).data.estrategica, true, 'o Diretor vê a estrela posta pelo chefe');
+  assert.equal((await call(ANA_CPE, 'POST', `/acoes/${id}/estrategica`, { estrategica: false })).data.estrategica, false);
+  await call(ANA_CPE, 'POST', `/acoes/${id}/estrategica`, { estrategica: true });
+  // Outra seção: o chefe do COF não enxerga (nem marca) a ação do CPE.
+  assert.equal((await call(BRUNO_COF, 'POST', `/acoes/${id}/estrategica`, { estrategica: false })).status, 404);
   assert.equal((await call(ANA_CPE, 'GET', `/acoes/${id}`)).data.estrategica, true, 'continua marcada');
+  // Leitura ampliada: quem só lê as ações de outros Centros vê o botão desligado e não consegue gravar.
+  await db.prepare('update usuarios set ver_outros_centros = 1 where id = ?').run(BRUNO_COF);
+  const lida = await call(BRUNO_COF, 'GET', `/acoes/${id}`);
+  assert.equal(lida.data.estrategica, true);
+  assert.equal(lida.data.pode_marcar_estrategica, false);
+  assert.equal((await call(BRUNO_COF, 'POST', `/acoes/${id}/estrategica`, { estrategica: false })).status, 404);
+  // Membro e Consulta nem têm a rota.
+  await db.prepare('insert into usuarios (id, nome, email, perfil, secao_id) values (?,?,?,?,?)').run(60, 'Lia Membro', 'lia@exemplo.invalid', 'membro', 1);
+  await db.prepare('insert into usuarios (id, nome, email, perfil, secao_id) values (?,?,?,?,?)').run(61, 'Rita Consulta', 'rita@exemplo.invalid', 'consulta', null);
+  for (const uid of [60, 61]) assert.equal((await call(uid, 'POST', `/acoes/${id}/estrategica`, { estrategica: false })).status, 403, `perfil ${uid}`);
 });
 
 test('validação do corpo e da ação: só booleano; ação inexistente ou interna não aparece', async (t) => {

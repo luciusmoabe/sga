@@ -348,8 +348,8 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       pode_aceitar_demanda: demandanteDe(user, a) && validacaoDe(a).aguardando_validacao === 'demandante',
       // Validar (ou devolver) a etapa do chefe: na cadeia, só o chefe da seção que está na vez; sem cadeia, o chefe com acesso à ação.
       pode_validar_etapa: podeValidarEtapa(user, a),
-      // A estrela de ação estratégica: Diretor, Apoio e Administrador marcam e desmarcam (o Administrador, em qualquer ação).
-      pode_marcar_estrategica: ['diretor', 'apoio', 'administrador'].includes(user.perfil),
+      // A estrela de ação estratégica: Diretor, Apoio, Administrador e o chefe de seção (nas ações que ele enxerga para alterar) marcam e desmarcam.
+      pode_marcar_estrategica: ['diretor', 'apoio', 'administrador'].includes(user.perfil) || (user.perfil === 'chefe' && !!user.secao_id),
     };
   };
   function podeValidarEtapa(user, a) {
@@ -723,10 +723,11 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     return acaoOut(await q1(`${SELECT_ACAO} where a.id = ? and a.empresa_id = ?`, a.id, empresaAtual()));
   }));
 
-  // Ação estratégica: a estrela que o Diretor, o Apoio e o Administrador põem (ou tiram) para destacar o que mais importa.
+  // Ação estratégica: a estrela que o Diretor, o Apoio, o Administrador e o chefe de seção põem (ou tiram) para destacar o que mais importa.
   // Só marca: não muda semáforo, status, prazo nem validação. O histórico guarda quem marcou, em comentário da ação.
-  app.post('/api/acoes/:id/estrategica', permit('diretor', 'apoio', 'administrador'), h(async (req) => {
+  app.post('/api/acoes/:id/estrategica', permit('diretor', 'apoio', 'chefe', 'administrador'), h(async (req) => {
     const a = await acaoVisivel(req.user, Number(req.params.id));
+    if (req.user.perfil === 'chefe') await chefeGere(req.user, a); // o chefe só mexe nas ações da própria seção (as de fora da árvore dele nem aparecem)
     if (typeof req.body?.estrategica !== 'boolean') throw falha(400, 'Informe se a ação é estratégica (verdadeiro ou falso).');
     if (!!a.estrategica !== req.body.estrategica) {
       await run('update acoes set estrategica = ? where id = ? and empresa_id = ?', req.body.estrategica ? 1 : 0, a.id, empresaAtual());
