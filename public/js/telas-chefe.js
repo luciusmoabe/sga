@@ -16,6 +16,7 @@ import { radarHTML } from './gestao.js';
 import { novaInterfaceLigada, temNovaInterface } from './nova-interface.js';
 import { ATALHOS, FACETAS, FILTRO_VAZIO, ORDENS, ROTULO_FACETA, aplicarFiltros, contarAtalhos, contarAtivos, opcoesDe, ordenar } from './filtro-acoes.js';
 import { dataNoFuso, diasEntre, instante } from './datas.js';
+import { quadroHTML } from './quadro-acoes.js';
 import { relatoHTML } from './telas-diretor.js';
 
 const semSecao = (raiz) => {
@@ -330,6 +331,9 @@ export async function minhasAcoes(raiz) {
   const filtro = { ...FILTRO_VAZIO(), ordem: lerOrdem() };
   // "Ocultar concluídas" tira as concluídas da aba "Todas ativas"; a última escolha fica neste navegador.
   const CHAVE_OCULTAR = 'agilis:ocultar-concluidas';
+  // Visão da lista: cartões ou quadro (kanban, uma coluna por status). A última escolha fica neste navegador.
+  const CHAVE_VISAO = 'agilis:visao-acoes';
+  let visao = (() => { try { return localStorage.getItem(CHAVE_VISAO) === 'quadro' ? 'quadro' : 'lista'; } catch { return 'lista'; } })();
   let ocultarConcl = (() => { try { return localStorage.getItem(CHAVE_OCULTAR) === '1'; } catch { return false; } })();
   const ctxFiltro = {
     hoje: est.boot.hoje, usuarioId: est.user.id, secaoId: est.user.secao_id,
@@ -388,6 +392,7 @@ export async function minhasAcoes(raiz) {
         <button type="button" class="btn ${aba === 'abertas' ? 'btn-sec' : 'btn-fantasma'} btn-mini" data-aba="abertas">Abertas (${abertasF.length})</button>
         <button type="button" class="btn ${aba === 'concluidas' ? 'btn-sec' : 'btn-fantasma'} btn-mini" data-aba="concluidas">Concluídas (${conclF.length})</button>
         <button type="button" class="btn ${aba === 'arquivadas' ? 'btn-sec' : 'btn-fantasma'} btn-mini" data-aba="arquivadas">Arquivadas (${arqF.length})</button>
+        <span class="segmento ma-visao" role="group" aria-label="Como ver as ações"><button type="button" data-visao="lista" aria-pressed="${visao === 'lista'}">Lista</button><button type="button" data-visao="quadro" aria-pressed="${visao === 'quadro'}">Quadro</button></span>
         ${aba === 'ativas' ? `<label class="ma-ocultar"><input type="checkbox" id="ma-ocultar-concl" ${ocultarConcl ? 'checked' : ''}> Ocultar concluídas</label>` : ''}
       </div>
       <div class="ma-filtros" role="search" aria-label="Buscar, filtrar e ordenar as ações">
@@ -409,7 +414,7 @@ export async function minhasAcoes(raiz) {
       ${chips.length ? `<div class="ma-atalhos" role="group" aria-label="Atalhos de atenção (mostra as ações que tenham qualquer um dos marcados)"><span class="ma-atalhos-rotulo">Atenção</span>${chips.map((t) =>
         `<button type="button" class="ma-chip" data-atalho="${t.id}" aria-pressed="${filtro.atalhos.includes(t.id)}">${t.rotulo} <b class="num">${contagens[t.id]}</b></button>`).join('')}</div>` : ''}
       ${filtrando() ? `<p class="ma-resultado suave pequeno" role="status">Mostrando <b>${lista.length}</b> de ${brutaDaAba.length}. <button type="button" class="btn btn-fantasma btn-mini" data-limpar>Limpar filtros</button></p>` : ''}
-      ${lista.length ? lista.map((a) => `<article class="cartao acao${a.atrasada ? ' atrasada' : ''}" data-id="${a.id}">
+      ${visao === 'quadro' && aba !== 'arquivadas' ? (lista.length ? quadroHTML(lista, { esc, br, estrela, selos: selosDaAcao, rotuloStatus: STATUS }, { ocultarConcluidas: ocultarConcl && aba === 'ativas' }) : `<div class="cartao">${filtrando() && brutaDaAba.length ? vazio('Nenhuma ação com esses filtros', 'Tente outra busca ou limpe os filtros.') : vazio('Nenhuma ação nesta aba', 'Quando houver, as ações aparecem aqui.')}</div>`) : lista.length ? lista.map((a) => `<article class="cartao acao${a.atrasada ? ' atrasada' : ''}" data-id="${a.id}">
         <header class="acao-topo">
           <div>
             <h3>${estrela(a)}${esc(a.titulo)}</h3>
@@ -555,10 +560,11 @@ export async function minhasAcoes(raiz) {
 
   on(raiz, 'click', '#btn-nova-acao', () => abrirNovaAcaoDaSecao(() => recarregar().catch(erro)));
 
-  on(raiz, 'click', '[data-status]', async (el) => {
-    const a = acaoDe(el);
-    if (el.getAttribute('aria-pressed') === 'true') return;
-    if (el.dataset.status === 'a_fazer' && a.tempo_total > 0) {
+  // Muda o status pelas mesmas regras do cartão, venha o pedido dos botões, do "Mover para" ou do arrastar do quadro.
+  const mudarStatus = async (a, novo, foco) => {
+    if (a.status === novo) return;
+    if (!(TRANSICOES[a.status] || []).includes(novo)) { toast(`Uma ação "${STATUS[a.status]}" não vai direto para "${STATUS[novo]}".`, 'erro'); return; }
+    if (novo === 'a_fazer' && a.tempo_total > 0) {
       const ok = await confirmar({
         titulo: 'Voltar para "a fazer"',
         texto: `O tempo já registrado nesta ação (<b>${fmtMin(a.tempo_total)}</b>) será excluído, porque a ação recomeça do zero.`,
@@ -566,11 +572,36 @@ export async function minhasAcoes(raiz) {
       });
       if (!ok) return;
     }
-    try { await patch(`/acoes/${a.id}`, { status: el.dataset.status }); toast(`Status: ${STATUS[el.dataset.status]}.`); await recarregar(); }
+    try { await patch(`/acoes/${a.id}`, { status: novo }); toast(`Status: ${STATUS[novo]}.`); await recarregar(); }
     catch (e) {
       erro(e);
-      if (e.status === 422) $('[data-min]', el.closest('[data-id]')).focus();
+      if (e.status === 422) { if (foco) $('[data-min]', foco)?.focus(); else abrirAcao(a.id, recarregar).catch(erro); } // concluir pede tempo: no quadro, abre a ficha
     }
+  };
+  on(raiz, 'click', '[data-status]', (el) => {
+    if (el.getAttribute('aria-pressed') === 'true') return;
+    return mudarStatus(acaoDe(el), el.dataset.status, el.closest('[data-id]'));
+  });
+  on(raiz, 'click', '[data-visao]', (el) => {
+    visao = el.dataset.visao;
+    try { localStorage.setItem(CHAVE_VISAO, visao); } catch { /* segue sem lembrar */ }
+    renderizar();
+  });
+  on(raiz, 'click', '[data-abrir-quadro]', (el) => abrirAcao(acaoDe(el).id, recarregar).catch(erro));
+  on(raiz, 'change', '[data-mover]', (el) => { const novo = el.value; el.value = ''; if (novo) return mudarStatus(acaoDe(el), novo, null); });
+  // Arrastar um cartão para outra coluna (computador); no celular e no teclado vale o "Mover para…".
+  raiz.addEventListener('dragstart', (ev) => {
+    const c = ev.target.closest?.('.quadro-cartao'); if (!c) return;
+    ev.dataTransfer.setData('text/plain', c.dataset.id); ev.dataTransfer.effectAllowed = 'move'; c.classList.add('arrastando');
+  });
+  raiz.addEventListener('dragend', (ev) => { ev.target.closest?.('.quadro-cartao')?.classList.remove('arrastando'); raiz.querySelectorAll('.quadro-coluna.alvo').forEach((x) => x.classList.remove('alvo')); });
+  raiz.addEventListener('dragover', (ev) => { const col = ev.target.closest?.('.quadro-coluna'); if (col) { ev.preventDefault(); col.classList.add('alvo'); } });
+  raiz.addEventListener('dragleave', (ev) => { const col = ev.target.closest?.('.quadro-coluna'); if (col && !col.contains(ev.relatedTarget)) col.classList.remove('alvo'); });
+  raiz.addEventListener('drop', (ev) => {
+    const col = ev.target.closest?.('.quadro-coluna'); if (!col) return;
+    ev.preventDefault(); col.classList.remove('alvo');
+    const a = [...abertasT, ...conclT].find((x) => x.id === Number(ev.dataTransfer.getData('text/plain')));
+    if (a) mudarStatus(a, col.dataset.coluna, null);
   });
 
   on(raiz, 'click', '[data-tempo]', async (el) => {
