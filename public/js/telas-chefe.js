@@ -17,6 +17,7 @@ import { novaInterfaceLigada, temNovaInterface } from './nova-interface.js';
 import { ATALHOS, FACETAS, FILTRO_VAZIO, ORDENS, ROTULO_FACETA, aplicarFiltros, contarAtalhos, contarAtivos, opcoesDe, ordenar } from './filtro-acoes.js';
 import { dataNoFuso, diasEntre, instante } from './datas.js';
 import { quadroHTML, reposicionar, destinosDe } from './quadro-acoes.js';
+import { antesDeNoPonto, limparMarcas, ligarToque, marcarAlvo } from './quadro-toque.js';
 import { relatoHTML } from './telas-diretor.js';
 
 const semSecao = (raiz) => {
@@ -593,17 +594,9 @@ export async function minhasAcoes(raiz) {
     renderizar();
   });
   on(raiz, 'click', '[data-abrir-quadro]', (el) => abrirAcao(acaoDe(el).id, recarregar).catch(erro));
-  // Quadro: arrastar um cartão. Dentro da coluna muda a ordem; para outra coluna muda o status (e o cartão fica onde foi solto).
+  // Quadro: arrastar um cartão (mouse ou toque). Dentro da coluna muda a ordem; para outra coluna muda o status (e o cartão fica onde foi solto).
   const idsDaColuna = (col) => [...col.querySelectorAll('.quadro-cartao')].map((c) => Number(c.dataset.id));
   const cartaoDe = (id) => [...abertasT, ...conclT].find((x) => x.id === id);
-  // Onde soltar: antes do cartão sobre o qual está o ponteiro (metade de cima) ou depois dele (metade de baixo).
-  const antesDeNoPonto = (col, ev, id) => {
-    const c = ev.target.closest?.('.quadro-cartao');
-    if (!c || Number(c.dataset.id) === id) return null;
-    const r = c.getBoundingClientRect();
-    if (ev.clientY < r.top + r.height / 2) return Number(c.dataset.id);
-    return Number(c.nextElementSibling?.dataset.id) || null;
-  };
   // Põe a ação `id` na coluna `status` antes de `antesDe`: muda o status se preciso e guarda a ordem.
   const colocarNoQuadro = async (id, status, antesDe, ids) => {
     const a = cartaoDe(id); if (!a) return;
@@ -616,23 +609,21 @@ export async function minhasAcoes(raiz) {
     const c = ev.target.closest?.('.quadro-cartao'); if (!c) return;
     ev.dataTransfer.setData('text/plain', c.dataset.id); ev.dataTransfer.effectAllowed = 'move'; c.classList.add('arrastando');
   });
-  const limparArraste = () => raiz.querySelectorAll('.quadro-coluna.alvo, .quadro-cartao.solta-antes, .quadro-cartao.solta-depois, .quadro-itens.solta-fim').forEach((x) => x.classList.remove('alvo', 'solta-antes', 'solta-depois', 'solta-fim'));
-  raiz.addEventListener('dragend', (ev) => { ev.target.closest?.('.quadro-cartao')?.classList.remove('arrastando'); limparArraste(); });
+  raiz.addEventListener('dragend', (ev) => { ev.target.closest?.('.quadro-cartao')?.classList.remove('arrastando'); limparMarcas(raiz); });
   raiz.addEventListener('dragover', (ev) => {
     const col = ev.target.closest?.('.quadro-coluna'); if (!col) return;
-    ev.preventDefault(); limparArraste(); col.classList.add('alvo');
-    const arrastado = raiz.querySelector('.quadro-cartao.arrastando'); const id = Number(arrastado?.dataset.id);
-    const c = ev.target.closest?.('.quadro-cartao');
-    if (c && Number(c.dataset.id) !== id) { const r = c.getBoundingClientRect(); c.classList.add(ev.clientY < r.top + r.height / 2 ? 'solta-antes' : 'solta-depois'); }
-    else if (!c) col.querySelector('.quadro-itens')?.classList.add('solta-fim');
+    ev.preventDefault();
+    marcarAlvo(raiz, col, ev.target.closest?.('.quadro-cartao'), ev.clientY, Number(raiz.querySelector('.quadro-cartao.arrastando')?.dataset.id));
   });
-  raiz.addEventListener('dragleave', (ev) => { const col = ev.target.closest?.('.quadro-coluna'); if (col && !col.contains(ev.relatedTarget)) limparArraste(); });
+  raiz.addEventListener('dragleave', (ev) => { const col = ev.target.closest?.('.quadro-coluna'); if (col && !col.contains(ev.relatedTarget)) limparMarcas(raiz); });
   raiz.addEventListener('drop', (ev) => {
     const col = ev.target.closest?.('.quadro-coluna'); if (!col) return;
-    ev.preventDefault(); limparArraste();
+    ev.preventDefault(); limparMarcas(raiz);
     const id = Number(ev.dataTransfer.getData('text/plain'));
-    colocarNoQuadro(id, col.dataset.coluna, antesDeNoPonto(col, ev, id), idsDaColuna(col));
+    colocarNoQuadro(id, col.dataset.coluna, antesDeNoPonto(ev.target.closest?.('.quadro-cartao'), ev.clientY, id), idsDaColuna(col));
   });
+  // No celular o navegador não arrasta por toque: segurar o cartão por um instante o pega (quadro-toque.js).
+  ligarToque(raiz, (id, col, antesDe) => colocarNoQuadro(id, col.dataset.coluna, antesDe, idsDaColuna(col)));
   // Teclado: Alt + ↑/↓ muda a ordem na coluna; Alt + ←/→ passa a ação para a coluna vizinha (as regras de status valem).
   on(raiz, 'keydown', '[data-abrir-quadro]', async (el, ev) => {
     if (!ev.altKey || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) return;

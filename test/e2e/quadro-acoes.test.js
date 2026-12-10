@@ -77,3 +77,35 @@ test('Minhas ações: quadro por status, lembrado, com mover e a regra do tempo 
   assert.equal(await p.$('.quadro'), null);
   assert.deepEqual(p.errosDaPagina, []);
 });
+
+test('Minhas ações no celular: segurar o cartão e arrastar com o dedo muda a coluna e a ordem; mexer logo é rolagem', async (t) => {
+  const app = await subir(t); if (!app) return;
+  const a1 = (await app.api(CHEFE_COF, 'POST', '/acoes', { titulo: 'Toque um', detalhe: 'x', prazo: '2026-12-31', prioridade: 'media' })).dados.id;
+  const a2 = (await app.api(CHEFE_COF, 'POST', '/acoes', { titulo: 'Toque dois', detalhe: 'x', prazo: '2026-12-31', prioridade: 'media' })).dados.id;
+  const p = await app.abrir(CHEFE_COF, '#/minhas-acoes', { largura: 390, altura: 844, celular: true });
+  await p.waitForSelector('article.acao');
+  await p.evaluate(() => localStorage.setItem('agilis:visao-acoes', 'quadro'));
+  await p.reload({ waitUntil: 'networkidle0' });
+  await p.waitForSelector('.quadro');
+  const centro = (sel) => p.$eval(sel, (e) => { e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+
+  // Mexer o dedo logo de início não pega o cartão: é rolagem.
+  let c = await centro(`.quadro-cartao[data-id="${a1}"]`);
+  await p.touchscreen.touchStart(c.x, c.y); await p.touchscreen.touchMove(c.x, c.y + 40); await pausa(500); await p.touchscreen.touchEnd();
+  assert.equal(await p.$('.quadro-fantasma'), null);
+  assert.equal(await p.$('.quadro-cartao.arrastando'), null);
+
+  // Segurar e arrastar para depois do outro cartão da mesma coluna: só a ordem muda.
+  c = await centro(`.quadro-cartao[data-id="${a1}"]`);
+  const antes = await ids(p, 'a_fazer');
+  const alvo = await centro(`.quadro-cartao[data-id="${antes[antes.length - 1] === a1 ? a2 : antes[antes.length - 1]}"]`);
+  await p.touchscreen.touchStart(c.x, c.y); await pausa(500);
+  assert.ok(await p.$('.quadro-fantasma'), 'o cartão foi pego');
+  await p.touchscreen.touchMove(alvo.x, alvo.y + 1); await pausa(100); await p.touchscreen.touchEnd();
+  await pausa(300);
+  assert.equal(await p.$('.quadro-fantasma'), null);
+  assert.equal((await app.api(CHEFE_COF, 'GET', `/acoes/${a1}`)).dados.status, 'a_fazer');
+  const depois = await ids(p, 'a_fazer');
+  assert.notDeepEqual(depois, antes, 'a ordem mudou');
+  assert.deepEqual(p.errosDaPagina, []);
+});

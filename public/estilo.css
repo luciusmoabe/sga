@@ -213,6 +213,10 @@ button { cursor: pointer; border: 0; }
 .quadro-cartao.solta-depois { box-shadow: 0 3px 0 var(--ink-2); }
 .quadro-itens.solta-fim { padding-bottom: 14px; box-shadow: inset 0 -3px 0 var(--ink-2); }
 .quadro-vazio { margin: 4px 0; }
+.quadro-cartao { -webkit-touch-callout: none; }
+.quadro-fantasma { position: fixed; z-index: 1000; pointer-events: none; opacity: 0.92; box-shadow: 0 8px 24px rgba(0,0,0,.25); transform: rotate(1.5deg); margin: 0; }
+body.arrastando-toque { user-select: none; -webkit-user-select: none; overscroll-behavior: contain; }
+body.arrastando-toque .quadro-cartao { user-select: none; -webkit-user-select: none; }
 @media (max-width: 760px) { .quadro { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 82%; scroll-snap-type: x mandatory; } .quadro-coluna { scroll-snap-align: start; } }
 .trilho-alternar { display: flex; justify-content: flex-end; margin: 0 0 4px; }
 .trilho {
