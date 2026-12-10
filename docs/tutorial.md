@@ -64,6 +64,7 @@ Se você ligou a **versão nova** (botão **Experimentar a versão nova**, no al
 ### Lição A2: trabalhar uma ação
 
 1. Abra **Minhas ações**. As abas separam Todas ativas, Abertas, Concluídas e Arquivadas (em **Arquivadas** está o que foi arquivado; **Desarquivar**, no cartão, traz a ação de volta). Use a **busca**, os **atalhos de atenção** (com a contagem de atrasadas, que vencem em 7 dias, sem movimento, com impedimento…) o botão **Filtros** (Responsável, Origem, Seção, Prazo até a reunião, Status e Prioridade, cada opção com a contagem) e **Ordenar** para achar o que precisa de você. Use **+ Registrar andamento** para anotar no **diário de progresso** o que aconteceu, apontando a tarefa (ou "Geral da ação"), com tempo e referência opcionais; a ficha mostra a linha do tempo, com filtros por tipo e por tarefa. Em **Diário** (menu), **Meu diário** reúne o que você registrou por dia e **Diário da seção** (chefe) o de toda a equipe, com filtros por pessoa, ação e tipo, período e **Copiar resumo**.
+   Para ver por status, use o seletor **Lista | Quadro**: arraste um cartão para outra coluna (muda o status) ou para cima e para baixo (muda a ordem); no celular, segure e mova o dedo.
 2. Abra uma ação **nova** (traz o selo "nova"; abrir avisa quem direcionou que você viu).
 3. Mude o status para **Em andamento**.
 4. Registre o **tempo em minutos** (ex.: 90).
