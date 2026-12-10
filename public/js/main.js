@@ -486,6 +486,11 @@ function cascaMovel(u, menu) {
     </dialog>`;
 }
 
+// ---------- Linha do tempo da reunião: mostrar ou ocultar ----------
+const CHAVE_TRILHO = 'agilis:trilho';
+const trilhoOculto = () => { try { return localStorage.getItem(CHAVE_TRILHO) === 'oculto'; } catch { return false; } };
+const gravarTrilhoOculto = (oculto) => { try { localStorage.setItem(CHAVE_TRILHO, oculto ? 'oculto' : 'visivel'); } catch { /* segue sem lembrar */ } };
+
 // ---------- Menu retrátil (computador) ----------
 // A lateral recolhe para uma coluna de ícones (rótulos só para leitor de tela, com dica ao passar o mouse). O estado fica neste
 // navegador (localStorage, com try/catch); no celular a lateral não existe e o recolhimento não se aplica.
@@ -596,10 +601,17 @@ async function renderizar() {
     // No celular, a aba "Mais" fica marcada quando a tela atual não tem aba própria.
     $('[data-aba-mais]')?.classList.toggle('ativa', !document.querySelector('.abas-movel a[aria-current]'));
     // O trilho completo (com a pista) só no Início e no Painel; nas demais telas, uma linha.
-    $('#trilho').innerHTML = def.trilho ? trilho(est.user.perfil === 'chefe' ? { ...est.boot, rotulo_trilho: 'Reunião da organização' } : est.boot, { compacto: rota !== 'painel' && rota !== 'inicio' && rota !== 'a-hoje' }) + faixaPendente(est.boot, rota) : '';
+    // A linha do tempo completa (Início e Painel) pode ser ocultada; a última escolha da pessoa fica neste navegador.
+    const trilhoCompleto = rota === 'painel' || rota === 'inicio' || rota === 'a-hoje';
+    const oculto = trilhoCompleto && trilhoOculto();
+    const botaoTrilho = trilhoCompleto ? `<div class="trilho-alternar"><button type="button" class="btn btn-fantasma btn-mini" data-alternar-trilho aria-expanded="${!oculto}" aria-controls="trilho-linha">${oculto ? 'Mostrar a linha do tempo da reunião' : 'Ocultar a linha do tempo'}</button></div>` : '';
+    $('#trilho').innerHTML = def.trilho
+      ? botaoTrilho + (oculto ? '' : `<div id="trilho-linha">${trilho(est.user.perfil === 'chefe' ? { ...est.boot, rotulo_trilho: 'Reunião da organização' } : est.boot, { compacto: !trilhoCompleto })}</div>`) + faixaPendente(est.boot, rota)
+      : '';
     if (!$('#trilho').dataset.ligado) {
       $('#trilho').dataset.ligado = '1';
       on($('#trilho'), 'click', '[data-alterar-reuniao]', () => abrirAlterarReuniao(est.boot, () => refresh()));
+      on($('#trilho'), 'click', '[data-alternar-trilho]', () => { gravarTrilhoOculto(!trilhoOculto()); refresh(); });
     }
     const conteudo = $('#conteudo');
     telaReal = null;

@@ -194,6 +194,7 @@ button { cursor: pointer; border: 0; }
 .acoes-topo { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 /* ---------- Trilho da Semana ---------- */
+.trilho-alternar { display: flex; justify-content: flex-end; margin: 0 0 4px; }
 .trilho {
   background: var(--card);
   border: 1px solid var(--line);
