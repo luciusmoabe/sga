@@ -341,6 +341,8 @@ export function rotasReunioes(app, { db, q, q1, run, hoje, agoraISO, criarDiretr
   app.post('/api/reunioes/:id/encerrar', gestao, h(async (req) => {
     return comReuniao(req.params.id, async (r) => {
       emAndamento(r);
+      // A ata diz quem participou: sem a presença registrada, a reunião não se encerra.
+      if (!(await q1('select 1 as ok from reuniao_participantes where reuniao_id = ?', r.id))) throw falha(422, 'Registre a presença antes de encerrar: marque quem participou da reunião.');
       const ataTexto = await gerarAta(r);
       await run(`update reunioes set status = 'rascunho', encerrada_em = ?, ata_texto = ? where id = ? and empresa_id = ?`, agoraISO(), ataTexto, r.id, empresaAtual());
       // As ações que estavam nos cartões foram apresentadas: título e detalhamento não mudam mais e elas não são

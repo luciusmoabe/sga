@@ -114,6 +114,16 @@ test('Reunião: o Diretor inicia, navega pelo teclado e encerra; a ata nasce em 
   await p.waitForFunction(() => /^#\/reuniao\/\d+$/.test(location.hash));
   await p.waitForSelector('.tv-app');
   for (let i = 0; i < 3; i++) { await p.keyboard.press('ArrowRight'); await new Promise((r) => setTimeout(r, 150)); }
+  // Sem presença registrada a reunião não encerra: o botão avisa e abre a presença.
+  await clicarTexto(p, '.tv-app button', 'Encerrar reunião');
+  await p.waitForSelector('dialog[open]');
+  assert.match(await p.evaluate(() => document.querySelector('dialog[open] h2').textContent), /participou/i);
+  await p.click('dialog[open] [data-fechar]');
+  await p.waitForFunction(() => !document.querySelector('dialog[open]'));
+  const idReuniao = (await p.evaluate(() => location.hash)).match(/\d+/)[0];
+  await app.api(DIRETOR, 'PUT', `/reunioes/${idReuniao}/participantes`, { usuarios: [DIRETOR] });
+  await p.reload({ waitUntil: 'networkidle0' });
+  await p.waitForSelector('.tv-app');
   await clicarTexto(p, '.tv-app button', 'Encerrar reunião');
   // Pode haver uma confirmação ("Encerrar reunião" no diálogo).
   await new Promise((r) => setTimeout(r, 600));

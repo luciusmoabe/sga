@@ -16,6 +16,7 @@ test('Modo Reunião: barra em grupos, rodapé fixo e atas anteriores abertas em 
     const ini = await app.api(DIRETOR, 'POST', '/reunioes/iniciar', {});
     assert.equal(ini.status < 300, true, JSON.stringify(ini.dados));
     const id = ini.dados.reuniao.id;
+    await app.api(DIRETOR, 'PUT', `/reunioes/${id}/participantes`, { usuarios: [DIRETOR] });
     await app.api(DIRETOR, 'POST', `/reunioes/${id}/encerrar`, {});
     await app.db.prepare('update reunioes set data = ? where id = ?').run(data, id);
     ids.push(id);

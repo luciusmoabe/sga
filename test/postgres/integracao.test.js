@@ -262,9 +262,11 @@ test('PostgreSQL real em cluster descartável', { timeout: 120000 }, async t => 
     assert.equal(inicios.filter(r => r.status === 200 && r.data.retomada).length, 7);
     assert.equal(new Set(inicios.map(r => r.data.reuniao.id)).size, 1);
     const id = inicios[0].data.reuniao.id;
+    await c[0]('PUT', `/reunioes/${id}/participantes`, { usuarios: [1] });
     const finais = await Promise.all(c.map(call => call('POST', `/reunioes/${id}/encerrar`)));
     assert.deepEqual(finais.map(r => r.status).sort(), [200, 409]);
     const outro = (await c[0]('POST', '/reunioes/iniciar')).data.reuniao.id;
+    await c[0]('PUT', `/reunioes/${outro}/participantes`, { usuarios: [1] });
     assert.equal((await c[0]('POST', `/reunioes/${outro}/encerrar`)).status, 200);
     const reaberturas = await Promise.all([c[0]('POST', `/reunioes/${id}/reabrir`), c[1]('POST', `/reunioes/${outro}/reabrir`)]);
     assert.deepEqual(reaberturas.map(r => r.status).sort(), [200, 409]);
@@ -318,6 +320,7 @@ test('PostgreSQL real em cluster descartável', { timeout: 120000 }, async t => 
   await t.test('ações e decisões concorrentes ao encerramento entram na ata ou são recusadas', async t => {
     const { chamadas: c } = await api(t);
     const id = (await c[0]('POST', '/reunioes/iniciar')).data.reuniao.id;
+    await c[0]('PUT', `/reunioes/${id}/participantes`, { usuarios: [1] });
     const [acao, decisao, encerrada] = await Promise.all([
       c[0]('POST', `/reunioes/${id}/acoes`, { titulo: 'Ação concorrente', destino: 'todos', prazo: '2026-12-31' }),
       c[1]('POST', `/reunioes/${id}/decisoes`, { texto: 'Decisão concorrente' }),

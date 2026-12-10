@@ -103,6 +103,7 @@ test('API: a ata e as mensagens usam os nomes da empresa', async (t) => {
   await call(DIRETOR, 'PUT', '/config/vocabulario', { vocabulario: SGTO });
   const reuniao = (await call(DIRETOR, 'POST', '/reunioes/iniciar')).data.reuniao.id;
   assert.equal((await call(DIRETOR, 'POST', `/reunioes/${reuniao}/acoes`, { titulo: 'Para todas', prazo: '2026-12-31', destino: 'todos' })).status, 201);
+  await call(DIRETOR, 'PUT', `/reunioes/${reuniao}/participantes`, { usuarios: [DIRETOR] });
   await call(DIRETOR, 'POST', `/reunioes/${reuniao}/encerrar`, {});
   const ata = (await db.prepare('select ata_texto from reunioes where id = ?').get(reuniao)).ata_texto;
   assert.ok(ata.includes('[Todas as Diretorias] Para todas'), ata);

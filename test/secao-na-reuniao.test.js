@@ -86,6 +86,7 @@ test('subseção fora da reunião leva junto as subseções abaixo dela, no cart
   assert.equal(depois.subsecoes, 0);
 
   const ini = await call(DIRETOR, 'POST', '/reunioes/iniciar');
+  await call(DIRETOR, 'PUT', `/reunioes/${ini.data.reuniao.id}/participantes`, { usuarios: [DIRETOR] });
   const ata = (await call(DIRETOR, 'POST', `/reunioes/${ini.data.reuniao.id}/encerrar`)).data.ata_texto;
   assert.match(ata, /Bloqueio do CPE/);
   assert.doesNotMatch(ata, /Bloqueio da IND/);

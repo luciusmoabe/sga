@@ -297,7 +297,8 @@ export async function viewReuniao(raiz, { id: idRota, q }) {
         await recarregar();
         desenhar();
       } else if (a === 'encerrar') {
-        if (await confirmar({ titulo: 'Encerrar a reunião', texto: `A ata será montada com a presença, as informações, as decisões e as novas ações.${S.reuniao.participantes.length ? '' : ' A presença ainda não foi registrada: registre quem participou para permitir sugestões de revisão da ata.'}`, rotulo: 'Encerrar e montar a ata' })) {
+        if (!S.reuniao.participantes.length) { toast('Registre a presença antes de encerrar: marque quem participou da reunião.', 'erro'); await formParticipantes(); return; }
+        if (await confirmar({ titulo: 'Encerrar a reunião', texto: 'A ata será montada com a presença, as informações, as decisões e as novas ações.', rotulo: 'Encerrar e montar a ata' })) {
           await post(`/reunioes/${S.id}/encerrar`);
           location.hash = `#/reunioes/${S.id}`;
         }

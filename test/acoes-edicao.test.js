@@ -165,6 +165,7 @@ test('ação apresentada em reunião: só o prazo muda, e ela não é excluída'
 
   const ini = await call(DIRETOR, 'POST', '/reunioes/iniciar');
   assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${propria}`, { titulo: 'Durante a reunião' })).status, 200, 'antes de encerrar, ainda edita');
+  await call(DIRETOR, 'PUT', `/reunioes/${ini.data.reuniao.id}/participantes`, { usuarios: [DIRETOR] });
   assert.equal((await call(DIRETOR, 'POST', `/reunioes/${ini.data.reuniao.id}/encerrar`)).status, 200);
   depois.id = await nova(ANA_CPE, 'Criada depois da reunião');
 

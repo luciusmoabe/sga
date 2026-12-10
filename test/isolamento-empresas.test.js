@@ -238,6 +238,7 @@ test('configuração, avisos, combinados, reunião em andamento e direcionamento
   assert.ok((await call(A.diretor, 'GET', '/combinados')).data.itens.every((c) => c.texto !== 'Combinado ZB'));
   // Reunião: uma em andamento por empresa; encerrar a da B não encerra a da A
   assert.equal((await call(B.diretor, 'POST', '/reunioes/iniciar')).data.retomada, true);
+  await call(B.diretor, 'PUT', `/reunioes/${B.reuniao}/participantes`, { usuarios: [B.diretor] });
   await ok(await call(B.diretor, 'POST', `/reunioes/${B.reuniao}/encerrar`, {}));
   assert.equal((await db.prepare('select status from reunioes where id = ?').get(A.reuniao)).status, 'em_andamento');
   assert.equal((await call(A.diretor, 'POST', '/reunioes/iniciar')).data.retomada, true);

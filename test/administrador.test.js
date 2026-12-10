@@ -85,6 +85,7 @@ test('Diretor, Apoio e Administrador editam e excluem atas; Chefe não', async (
   for (const uid of [DIRETOR, APOIO, ADMIN]) {
     const id = (await call(uid, 'POST', '/reunioes/iniciar', {})).data.reuniao.id;
     assert.equal((await call(uid, 'DELETE', `/reunioes/${id}`)).status, 409, 'em andamento: encerre antes');
+    await call(uid, 'PUT', `/reunioes/${id}/participantes`, { usuarios: [uid] });
     await call(uid, 'POST', `/reunioes/${id}/encerrar`, {});
     await call(uid, 'POST', `/reunioes/${id}/enviar-ata`, {});
     assert.equal((await call(CPE, 'PUT', `/reunioes/${id}/ata`, { ata_texto: 'x' })).status, 403);

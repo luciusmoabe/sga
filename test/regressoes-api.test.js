@@ -65,6 +65,7 @@ test('API: pedidos internos não aparecem na pauta nem podem ser decididos pela 
   // Registros legados indevidamente decididos também não expõem conteúdo na reunião/ata nova.
   await db.prepare("update pedidos_prazo set status = 'aprovado', reuniao_id = ? where id = ?").run(reuniao.id, pedido.id);
   assert.ok((await call('GET', `/reunioes/${reuniao.id}`)).data.pedidos_decididos.every(p => p.id !== pedido.id));
+  await call('PUT', `/reunioes/${reuniao.id}/participantes`, { usuarios: [1] });
   const encerrada = await call('POST', `/reunioes/${reuniao.id}/encerrar`);
   assert.ok(!encerrada.data.ata_texto.includes(acao.titulo));
 
@@ -267,6 +268,7 @@ test('API: inícios simultâneos retomam uma única reunião e encerramento tem 
   assert.equal(inicios.filter(r => r.status === 200 && r.data.retomada).length, 7);
   assert.equal(new Set(inicios.map(r => r.data.reuniao.id)).size, 1);
   const id = inicios[0].data.reuniao.id;
+  await call('PUT', `/reunioes/${id}/participantes`, { usuarios: [1] });
   const finais = await Promise.all([call('POST', `/reunioes/${id}/encerrar`), call('POST', `/reunioes/${id}/encerrar`)]);
   assert.deepEqual(finais.map(r => r.status).sort(), [200, 409]);
   assert.equal((await db.prepare("select count(*) n from reunioes where status = 'em_andamento'").get()).n, 0);
@@ -280,6 +282,7 @@ test('API: reaberturas simultâneas de rascunhos distintos não abrem duas reuni
   const ids = [];
   for (let i = 0; i < 2; i++) {
     const id = (await call('POST', '/reunioes/iniciar')).data.reuniao.id;
+    await call('PUT', `/reunioes/${id}/participantes`, { usuarios: [1] });
     await call('POST', `/reunioes/${id}/encerrar`);
     ids.push(id);
   }
@@ -294,6 +297,7 @@ test('API: edição concorrente ao envio deixa a ata consistente e editável dep
   await seed(db);
   const call = await servir(t, db);
   const id = (await call('POST', '/reunioes/iniciar')).data.reuniao.id;
+  await call('PUT', `/reunioes/${id}/participantes`, { usuarios: [1] });
   await call('POST', `/reunioes/${id}/encerrar`);
   const [enviada, edicao] = await Promise.all([
     call('POST', `/reunioes/${id}/enviar-ata`),
@@ -315,6 +319,7 @@ test('API: ações e decisões concorrentes ao encerramento entram na ata ou sã
   await seed(db);
   const call = await servir(t, db);
   const id = (await call('POST', '/reunioes/iniciar')).data.reuniao.id;
+  await call('PUT', `/reunioes/${id}/participantes`, { usuarios: [1] });
   const [acao, decisao, encerrada] = await Promise.all([
     call('POST', `/reunioes/${id}/acoes`, { titulo: 'Ação concorrente', destino: 'todos', prazo: '2026-12-31' }),
     call('POST', `/reunioes/${id}/decisoes`, { texto: 'Decisão concorrente' }),

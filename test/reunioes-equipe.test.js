@@ -31,6 +31,12 @@ async function demo(t) {
   return { db, call, marta, nuno };
 }
 
+// A ata registra quem participou: antes de encerrar, marca presente toda a equipe da reunião (a regra exige alguém além de quem conduz).
+const presentes = async (call, quem, id) => {
+  const r = (await call(quem, 'GET', `/reunioes-equipe/${id}`)).data;
+  await call(quem, 'PUT', `/reunioes-equipe/${id}/presenca`, { presentes: r.participantes.map((x) => x.usuario_id) });
+};
+
 test('o chefe inicia a reunião da equipe: participantes da árvore, uma só em andamento por seção; gestão e membro não conduzem', async (t) => {
   const { call, marta, nuno } = await demo(t);
   assert.equal((await call(DIRETOR, 'POST', '/reunioes-equipe/iniciar')).status, 403);
@@ -219,6 +225,7 @@ test('o chefe lê as atas enviadas das subseções abaixo dele, e a lista traz o
   const sub = (await db.prepare('select secao_id from usuarios where id = ?').get(GABRIELA_IND)).secao_id;
   await db.prepare("insert into usuarios (nome, email, perfil, secao_id) values ('Rui Lins', 'rui.lins@exemplo.invalid', 'membro', ?)").run(sub);
   const id = (await call(GABRIELA_IND, 'POST', '/reunioes-equipe/iniciar')).data.reuniao.id;
+  await presentes(call, GABRIELA_IND, id);
   await call(GABRIELA_IND, 'POST', `/reunioes-equipe/${id}/encerrar`);
   // Rascunho: a chefe do Centro (acima) ainda não lê.
   assert.equal((await call(ANA_CPE, 'GET', `/reunioes-equipe/${id}`)).status, 404);
@@ -337,6 +344,7 @@ test('agenda própria da seção: dia, horário, periodicidade e data da próxim
   const ini = (await call(ANA_CPE, 'POST', '/reunioes-equipe/iniciar')).data;
   assert.equal(ini.reuniao.semana, '2026-09-22');
   assert.equal((await call(ANA_CPE, 'PUT', '/reunioes-equipe/agenda', { reuniao_proxima: '2026-10-20' })).status, 409, 'não muda a data com reunião em andamento');
+  await presentes(call, ANA_CPE, ini.reuniao.id);
   const enc = await call(ANA_CPE, 'POST', `/reunioes-equipe/${ini.reuniao.id}/encerrar`);
   assert.ok(enc.data.ata_texto.includes('Próxima reunião: terça-feira, 06/10/2026, às 15:30.'));
 });
@@ -364,6 +372,7 @@ test('combinados da seção: cadastro, arquivar, ordem, frequência e cópia gua
   assert.equal((await call(ANA_CPE, 'POST', '/reunioes-equipe/iniciar')).data.mostrar_combinados, false, 'retomar não repete a abertura');
 
   // Frequência: só quando mudarem.
+  await presentes(call, ANA_CPE, id);
   await call(ANA_CPE, 'POST', `/reunioes-equipe/${id}/encerrar`);
   await call(ANA_CPE, 'PUT', '/reunioes-equipe/agenda', { combinados_frequencia: 'quando_mudarem' });
   assert.equal((await call(ANA_CPE, 'POST', '/reunioes-equipe/iniciar')).data.mostrar_combinados, false, 'nada mudou desde a última reunião');
@@ -430,6 +439,7 @@ test('o chefe decide ao vivo os pedidos de prazo das ações que ele criou; os d
   assert.equal((await call(ANA_CPE, 'POST', `/pedidos-prazo/${pDaChefe}/decidir`, { aprovar: false, reuniao_equipe_id: id })).status, 409, 'já decidido');
   assert.equal((await call(DIRETOR, 'POST', `/pedidos-prazo/${pDoDiretor}/decidir`, { aprovar: false })).status, 200);
 
+  await presentes(call, ANA_CPE, id);
   const enc = await call(ANA_CPE, 'POST', `/reunioes-equipe/${id}/encerrar`);
   assert.match(enc.data.ata_texto, /Pedidos de novo prazo decididos:\n- \[\w+\] "Criada pela chefe do Centro": novo prazo 20\/10\/2026 aprovado\./);
   assert.equal((await call(ANA_CPE, 'GET', `/reunioes-equipe/${id}`)).data.pedidos_decididos.length, 1);
@@ -483,4 +493,15 @@ test('atualização semanal das seções subordinadas ao chefe: atualização mo
   // A atualização da organização continua independente.
   assert.equal((await db.prepare('select count(*) as n from atualizacoes').get()).n >= 0, true);
   assert.equal(Number((await db.prepare('select count(*) as n from atualizacoes_equipe').get()).n), 2);
+});
+
+test('a reunião da equipe não encerra sem presença além de quem conduz', async (t) => {
+  const { call } = await demo(t);
+  const id = (await call(ANA_CPE, 'POST', '/reunioes-equipe/iniciar')).data.reuniao.id;
+  const sem = await call(ANA_CPE, 'POST', `/reunioes-equipe/${id}/encerrar`);
+  assert.equal(sem.status, 422);
+  assert.match(sem.data.erro, /Registre a presença/);
+  assert.equal((await call(ANA_CPE, 'GET', `/reunioes-equipe/${id}`)).data.status, 'em_andamento');
+  await presentes(call, ANA_CPE, id);
+  assert.equal((await call(ANA_CPE, 'POST', `/reunioes-equipe/${id}/encerrar`)).status, 200);
 });

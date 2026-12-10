@@ -48,7 +48,7 @@ Percorra este roteiro como numa reunião real.
 5. [ ] **Exibir tempo (aparece na TV)** mostra e oculta o tempo gasto. Deve começar oculto.
 6. [ ] Percorrer todas as seções (6 na demonstração). Anotar o tempo por seção e se algum conteúdo fica cortado ou exige rolagem.
 7. [ ] **Sair sem encerrar**, voltar por **Iniciar reunião** e **Retomar reunião**: a reunião continua de onde estava, com as decisões e ações registradas.
-8. [ ] **Encerrar reunião**: a ata é montada em rascunho. Revisar, editar e **Enviar aos chefes**.
+8. [ ] **Encerrar reunião** sem registrar a presença: o sistema avisa e abre a lista de presença (na reunião da equipe, exige alguém além de quem conduz). Com a presença registrada, a ata é montada em rascunho. Revisar, editar e **Enviar aos chefes**.
 
 ### Falhas e plano B
 

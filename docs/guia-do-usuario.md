@@ -60,7 +60,7 @@ Em **Minhas ações** há as abas "Minhas" e "Da seção, só leitura". A ação
 2. Menu **Iniciar reunião**. A tela de conferência mostra seções sem atualização, pedidos de prazo e combinados. A reunião só é criada ao clicar em **Iniciar reunião**; recarregar a página não abre outra, e uma reunião em andamento é retomada por **Retomar reunião**.
 3. Navegue com as setas do teclado (direita avança, esquerda volta): combinados → visão geral → uma tela por seção.
 4. Em cada seção, edite ações, decida pedidos de prazo, registre decisões, crie novas ações, registre informações e a **presença**.
-5. **Encerrar** gera a ata em rascunho. Revise (barra de formatação), **Baixar PDF** se quiser e **Enviar**.
+5. **Encerrar** gera a ata em rascunho, mas só depois de registrada a **presença** (na reunião da equipe, ao menos uma pessoa além de você); sem ela o sistema avisa e abre a lista de presença. Revise (barra de formatação), **Baixar PDF** se quiser e **Enviar**.
 6. Plano B: "Pauta impressa" da pauta.
 
 ## Consulta
