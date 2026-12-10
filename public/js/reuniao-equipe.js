@@ -333,7 +333,8 @@ export async function viewReuniaoEquipe(raiz, { id: idRota, q }) {
       else if (a === 'atas') await abrirAtasAnteriores({ atualId: S.id, buscarLista: () => get('/reunioes-equipe'), buscarAta: (rid) => get(`/reunioes-equipe/${rid}`) });
       else if (a === 'sair') location.hash = '#/atas?i=equipe';
       else if (a === 'encerrar') {
-        if (await confirmar({ titulo: 'Encerrar a reunião', texto: `A ata será montada com a presença, a situação das ações, as decisões, as novas ações e as informações.${presentes().length > 1 ? '' : ' Ninguém além de você está marcado como presente: registre a presença para que a equipe leia a ata.'}`, rotulo: 'Encerrar e montar a ata' })) {
+        if (!presentes().some((p) => p.usuario_id !== est.user.id)) { toast('Registre a presença antes de encerrar: marque quem da sua equipe participou da reunião.', 'erro'); formPresenca(); return; }
+        if (await confirmar({ titulo: 'Encerrar a reunião', texto: 'A ata será montada com a presença, a situação das ações, as decisões, as novas ações e as informações.', rotulo: 'Encerrar e montar a ata' })) {
           await post(`/reunioes-equipe/${S.id}/encerrar`);
           location.hash = `#/reunioes-equipe/${S.id}`;
         }

@@ -43,6 +43,7 @@ async function semear(app) {
   if (reuniao) {
     await tentar('decisão', DIRETOR, 'POST', `/reunioes/${reuniao}/decisoes`, { texto: ISCA, secao_id: 2 });
     await tentar('informação', DIRETOR, 'POST', `/reunioes/${reuniao}/informacoes`, { texto: ISCA });
+    await tentar('presença', DIRETOR, 'PUT', `/reunioes/${reuniao}/participantes`, { usuarios: [DIRETOR] });
     await tentar('encerrar', DIRETOR, 'POST', `/reunioes/${reuniao}/encerrar`, {});
     await tentar('ata', DIRETOR, 'PUT', `/reunioes/${reuniao}/ata`, { ata_texto: `${ISCA}\n\n- ${ISCA}\n\n**${ISCA}**` });
   }

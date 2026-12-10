@@ -189,6 +189,7 @@ test('cartões da reunião, pauta e ata trazem os impedimentos abertos sem expor
   assert.deepEqual(depois.impedimentos.map((i) => i.descricao), ['Contrato parado']);
 
   // A ata registra os críticos em aberto, só os visíveis ao Diretor
+  await call(DIRETOR, 'PUT', `/reunioes/${reuniao.id}/participantes`, { usuarios: [DIRETOR] });
   const ata = (await call(DIRETOR, 'POST', `/reunioes/${reuniao.id}/encerrar`, {})).data.ata_texto;
   assert.match(ata, /Impedimentos críticos em aberto:/);
   assert.match(ata, /\[CPE\] "V-publica": Contrato parado \(apoio solicitado: Destravar na Procuradoria\)/);
@@ -199,6 +200,7 @@ test('a ata não cria a seção de impedimentos críticos quando não há nenhum
   const { db, call } = await montar(t);
   await db.exec('delete from impedimentos');
   const reuniao = (await call(DIRETOR, 'POST', '/reunioes/iniciar', {})).data.reuniao;
+  await call(DIRETOR, 'PUT', `/reunioes/${reuniao.id}/participantes`, { usuarios: [DIRETOR] });
   const ata = (await call(DIRETOR, 'POST', `/reunioes/${reuniao.id}/encerrar`, {})).data.ata_texto;
   assert.ok(!ata.includes('Impedimentos críticos em aberto'));
 });

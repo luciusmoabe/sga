@@ -131,6 +131,7 @@ test('informações têm CRUD restrito à gestão e atualizam sua seção na ata
   await api(1, 'POST', `/reunioes/${r.id}/informacoes`, { texto: 'Apagar' });
   const excluir = await db.prepare('select max(id) id from reuniao_informacoes').get();
   assert.equal((await api(1, 'DELETE', `/reunioes/${r.id}/informacoes/${excluir.id}`)).status, 200);
+  await api(1, 'PUT', `/reunioes/${r.id}/participantes`, { usuarios: [1] });
   const encerrada = await api(1, 'POST', `/reunioes/${r.id}/encerrar`, {});
   assert.match(encerrada.data.ata_texto, /Informes:\n- Visita técnica na sexta\./);
   assert.doesNotMatch(encerrada.data.ata_texto, /Apagar/);
@@ -179,12 +180,13 @@ test('presença identifica titular e suplente; só participantes sugerem revisõ
 test('gestão completa registros de reunião publicada, integra a ata e preserva versões anteriores', async (t) => {
   const { db, api, iniciar } = await ambiente(t);
   const r = await iniciar();
+  await api(1, 'PUT', `/reunioes/${r.id}/participantes`, { usuarios: [1] });
   const original = (await api(1, 'POST', `/reunioes/${r.id}/encerrar`, {})).data.ata_texto;
   await api(1, 'POST', `/reunioes/${r.id}/enviar-ata`, {});
   const antes = (await api(1, 'GET', `/reunioes/${r.id}`)).data;
   const resumoAntes = (await api(1, 'GET', '/reunioes')).data.find(item => item.id === r.id);
   assert.equal(resumoAntes.informacoes, 0);
-  assert.equal(resumoAntes.participantes, 0);
+  assert.equal(resumoAntes.participantes, 1);
   assert.equal((await api(3, 'GET', `/reunioes/${r.id}`)).data.pode_sugerir, false);
   assert.equal((await api(3, 'PUT', `/reunioes/${r.id}/participantes`, { usuarios: [3] })).status, 403);
   assert.equal((await api(2, 'PUT', `/reunioes/${r.id}/participantes`, { usuarios: [3] })).status, 200);
@@ -262,6 +264,7 @@ test('cartões incluem conclusões na semana anterior pelo fuso da Bahia, indepe
   const ids = cartoes.flatMap((c) => c.acoes.map((a) => a.id));
   sim.forEach((id) => assert.ok(ids.includes(id), `ação ${id} deveria aparecer`));
   nao.forEach((id) => assert.ok(!ids.includes(id), `ação ${id} não deveria aparecer`));
+  await api(1, 'PUT', `/reunioes/${r.id}/participantes`, { usuarios: [1] });
   await api(1, 'POST', `/reunioes/${r.id}/encerrar`, {});
   for (const id of sim) assert.equal((await db.prepare('select apresentada_em from acoes where id = ?').get(id)).apresentada_em, '2026-09-21');
 });
@@ -274,6 +277,7 @@ test('antecipação usa as atualizações da data prevista e mantém a próxima 
   const relato = await db.prepare("select * from atualizacoes where secao_id = 1 and semana = '2026-09-22' order by versao desc limit 1").get();
   const cartoes = (await api(1, 'GET', `/reunioes/${r.id}/cartoes`)).data.cartoes;
   assert.equal(cartoes.find((c) => c.secao.id === 1).atualizacao.id, relato.id);
+  await api(1, 'PUT', `/reunioes/${r.id}/participantes`, { usuarios: [1] });
   const encerrada = await api(1, 'POST', `/reunioes/${r.id}/encerrar`, {});
   assert.match(encerrada.data.ata_texto, /referência semanal: 22\/09\/2026/);
   assert.match(encerrada.data.ata_texto, /antecipada para 21\/09\/2026/);
@@ -290,4 +294,15 @@ test('migração 16 mantém ações legadas e cria registros com integridade ref
   assert.equal((await db.prepare('select sum(demanda_diretor) n from acoes').get()).n, 0);
   await assert.rejects(db.prepare("insert into reuniao_informacoes (reuniao_id, texto, criado_em) values (999999, 'Órfã', 'x')").run(), /FOREIGN KEY/);
   assert.deepEqual(await aplicarMigracoes(db), []);
+});
+
+test('não se encerra a reunião sem registrar quem participou', async (t) => {
+  const { api, iniciar } = await ambiente(t);
+  const r = await iniciar();
+  const sem = await api(1, 'POST', `/reunioes/${r.id}/encerrar`, {});
+  assert.equal(sem.status, 422);
+  assert.match(sem.data.erro, /Registre a presença/);
+  assert.equal((await api(1, 'GET', `/reunioes/${r.id}`)).data.status, 'em_andamento', 'a reunião continua em andamento');
+  await api(1, 'PUT', `/reunioes/${r.id}/participantes`, { usuarios: [1] });
+  assert.equal((await api(1, 'POST', `/reunioes/${r.id}/encerrar`, {})).status, 200);
 });

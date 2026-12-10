@@ -386,6 +386,8 @@ export function rotasReunioesEquipe(app, { db, q, q1, run, agoraISO, hoje, cfg }
 
   app.post('/api/reunioes-equipe/:id/encerrar', soChefe, h(async (req) => comReuniao(req.params.id, req.user, async (r) => {
     emAndamento(r);
+    // A ata diz quem participou e só quem esteve presente a lê: é preciso ter marcado alguém além de quem conduz.
+    if (!(await q1('select 1 as ok from reuniao_equipe_participantes where reuniao_id = ? and presente = 1 and usuario_id != ?', r.id, req.user.id))) throw falha(422, 'Registre a presença antes de encerrar: marque quem da sua equipe participou da reunião.');
     const ata = await gerarAta(r);
     await run(`update reunioes_equipe set status = 'rascunho', encerrada_em = ?, ata_texto = ? where id = ? and empresa_id = ?`, agoraISO(), ata, r.id, empresaAtual());
     return fmt(await reuniaoDe(r.id));

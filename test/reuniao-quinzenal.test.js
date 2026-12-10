@@ -117,6 +117,7 @@ test('reunião quinzenal: iniciar usa a data da série e a ata anuncia a próxim
   const ini = await call(DIRETOR, 'POST', '/reunioes/iniciar');
   assert.equal(ini.status, 201);
   assert.equal(ini.data.reuniao.semana, '2026-09-22');
+  await call(DIRETOR, 'PUT', `/reunioes/${ini.data.reuniao.id}/participantes`, { usuarios: [DIRETOR] });
   const enc = await call(DIRETOR, 'POST', `/reunioes/${ini.data.reuniao.id}/encerrar`);
   assert.equal(enc.status, 200);
   const ata = (await call(DIRETOR, 'GET', `/reunioes/${ini.data.reuniao.id}`)).data;

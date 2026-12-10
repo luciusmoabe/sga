@@ -304,6 +304,7 @@ test('reunião: decisões, nova ação ao vivo, prazo por delegação do Apoio e
   assert.equal((await call(CHEFE.CIG, 'POST', `/acoes/${a.id}/pedido-prazo`, { novo_prazo: '2026-10-20', justificativa: 'Depende da carga de agosto.' })).status, 201);
   const pend = (await call(DIRETOR, 'GET', '/pedidos-prazo')).data[0];
   assert.equal((await call(APOIO, 'POST', `/pedidos-prazo/${pend.id}/decidir`, { aprovar: false, reuniao_id: reuniaoId })).status, 200);
+  await call(APOIO, 'PUT', `/reunioes/${reuniaoId}/participantes`, { usuarios: [APOIO] });
   const enc = await call(APOIO, 'POST', `/reunioes/${reuniaoId}/encerrar`);
   assert.equal(enc.data.status, 'rascunho');
   assert.match(enc.data.ata_texto, /Priorizar o remanejamento/);
@@ -331,6 +332,7 @@ test('frequência dos combinados: só quando mudarem', async () => {
   assert.equal((await call(DIRETOR, 'PUT', '/config', { combinados_frequencia: 'quando_mudarem' })).data.combinados_frequencia, 'quando_mudarem');
   const sem = await call(DIRETOR, 'POST', '/reunioes/iniciar');
   assert.equal(sem.data.mostrar_combinados, false, 'nada mudou desde a última reunião');
+  await call(DIRETOR, 'PUT', `/reunioes/${sem.data.reuniao.id}/participantes`, { usuarios: [DIRETOR] });
   await call(DIRETOR, 'POST', `/reunioes/${sem.data.reuniao.id}/encerrar`);
   await new Promise((r) => setTimeout(r, 5));
   process.env.SGC_NOW = '2026-09-19T11:00:00';
