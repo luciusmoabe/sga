@@ -25,6 +25,7 @@ import { aplicarModelos } from './migration-modelos.js';
 import { aplicarDiretoriaAdjunta } from './migration-diretoria-adjunta.js';
 import { aplicarPrazosEReuniao } from './migration-prazos-reuniao.js';
 import { aplicarMovimentacao } from './migration-movimentacao.js';
+import { aplicarEstrategica } from './migration-estrategica.js';
 import { sqlSeguranca } from './seguranca-supabase.js';
 const MIGRACOES = [
   {
@@ -435,6 +436,13 @@ const MIGRACOES = [
     id: 39, nome: 'modelos_acao',
     async aplicar(db) {
       await aplicarModelos(db);
+      if (db.isPg) await db.exec(sqlSeguranca({ transacao: false }));
+    },
+  },
+  {
+    id: 40, nome: 'acoes_estrategicas',
+    async aplicar(db) {
+      await aplicarEstrategica(db);
       if (db.isPg) await db.exec(sqlSeguranca({ transacao: false }));
     },
   },

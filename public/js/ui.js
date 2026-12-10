@@ -41,6 +41,8 @@ export const textoEtapa = (a) => (a.aguardando_validacao === 'chefe' ? (a.cadeia
 
 export const sem = (cor) => `<span class="sem sem-${cor}">${COR[cor]}</span>`;
 // `nova`: ação recebida que quem consulta ainda não abriu (o servidor só marca para quem a recebeu).
+/** A estrela das ações estratégicas: grande e dourada, com o nome para leitor de tela (a cor não é a única pista). */
+export const estrela = (a) => (a?.estrategica ? '<span class="estrela-acao" role="img" aria-label="Ação estratégica" title="Ação estratégica">★</span> ' : '');
 export const seloNova = (a) => (a.nova ? '<span class="pilula nova" title="Recebida e ainda não aberta por você">● Nova</span> ' : '');
 export const pilulaStatus = (a) =>
   `${seloNova(a)}<span class="pilula st-${a.status}">${STATUS[a.status]}</span>` +

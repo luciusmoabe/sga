@@ -3,7 +3,7 @@ import { esteTipo, nomePlural, oTipo, oTopo, todasAs, usaTipo } from './vocab.js
 import { del, get, post } from './api.js';
 import { ehAdmin, ehDiretor, est, hoje } from './estado.js';
 import {
-  $, abrirForm, addDias, br, confirmar, dataHora, diaSemana, esc, fmtMin, on, pilulaStatus, plural, porNecessidade, PRIO, sem, STATUS, toast, vazio,
+  $, abrirForm, addDias, br, confirmar, dataHora, diaSemana, esc, estrela, fmtMin, on, pilulaStatus, plural, porNecessidade, PRIO, sem, STATUS, toast, vazio,
 } from './ui.js';
 import { abrirAcao, confirmarPrazoNasSecoes } from './acao-comum.js';
 import { itensDoRelato, resumoInternas } from './relato-vista.js';
@@ -270,6 +270,7 @@ export async function acoes(raiz, _p) {
       <div class="filtros-extra linha" id="filtros-extra" style="margin:0">
       <div style="min-width:170px"><label for="f-secao">Seção</label><select id="f-secao"><option value="">Todas</option>${secoes.map((s) => `<option value="${s.id}">${esc(s.sigla || s.nome)}</option>`).join('')}</select></div>
       <div style="min-width:170px"><label for="f-sit">Situação</label><select id="f-sit"><option value="abertas">Abertas</option><option value="atrasadas">Atrasadas</option><option value="concluidas">Concluídas</option><option value="encerradas">Encerradas</option></select></div>
+      <div style="min-width:170px"><label for="f-estr">Destaque</label><select id="f-estr"><option value="">Todas as ações</option><option value="1">★ Só estratégicas</option></select></div>
       <div style="min-width:170px"><label for="f-origem">Origem</label><select id="f-origem"><option value="">Qualquer</option><option value="externa">Demanda externa</option></select></div>
       <div style="min-width:170px"><label for="f-status">Status</label><select id="f-status"><option value="">Qualquer</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
       </div></div>
@@ -282,10 +283,10 @@ export async function acoes(raiz, _p) {
   const gruposAbertos = new Set(); // grupos expandidos (só em memória; sobrevive ao recarregar a lista)
   const carregar = async () => {
     const p = new URLSearchParams();
-    for (const [k, id] of [['secao', 'f-secao'], ['situacao', 'f-sit'], ['status', 'f-status'], ['origem', 'f-origem'], ['q', 'f-q']]) if ($(`#${id}`, raiz).value) p.set(k, $(`#${id}`, raiz).value);
+    for (const [k, id] of [['secao', 'f-secao'], ['situacao', 'f-sit'], ['status', 'f-status'], ['origem', 'f-origem'], ['estrategica', 'f-estr'], ['q', 'f-q']]) if ($(`#${id}`, raiz).value) p.set(k, $(`#${id}`, raiz).value);
     const lista = await get(`/acoes?${p}`);
     // Dentro de um grupo o título já está no cabeçalho: a linha mostra a seção (e a prioridade), não o título repetido.
-    const linha = (a, filha = false) => `<tr class="clicavel${filha ? ' filha' : ''}" data-acao="${a.id}" tabindex="0"><td><b>${esc(filha ? (a.secao_nome || a.secao_sigla) : a.titulo)}</b> ${a.demandada_diretor && !filha ? '<span class="pilula diretor">Diretriz</span> ' : ''}<span class="pilula prio-${a.prioridade}">${PRIO[a.prioridade]}</span></td>
+    const linha = (a, filha = false) => `<tr class="clicavel${filha ? ' filha' : ''}" data-acao="${a.id}" tabindex="0"><td>${estrela(a)}<b>${esc(filha ? (a.secao_nome || a.secao_sigla) : a.titulo)}</b> ${a.demandada_diretor && !filha ? '<span class="pilula diretor">Diretriz</span> ' : ''}<span class="pilula prio-${a.prioridade}">${PRIO[a.prioridade]}</span></td>
         <td data-rotulo="Seção">${esc(a.secao_sigla)}</td><td class="num" data-rotulo="Prazo">${br(a.prazo)}</td><td data-rotulo="Situação">${pilulaStatus(a)}${a.pedido_pendente ? ' <span class="pilula">Pediu novo prazo</span>' : ''}</td>
         <td class="num" data-rotulo="Tempo">${fmtMin(a.tempo_total)}</td></tr>`;
     // Resumo do grupo: contagens por situação, cada uma com texto (a cor nunca é a única pista).
@@ -306,7 +307,7 @@ export async function acoes(raiz, _p) {
     $('#lista-acoes', raiz).innerHTML = lista.length ? `<table class="tabela-lista"><thead><tr><th>Ação</th><th>Seção</th><th>Prazo</th><th>Situação</th><th>Tempo</th></tr></thead>
       ${itens.map((x) => (x.tipo === 'grupo' ? grupo(x) : `<tbody>${linha(x.acao)}</tbody>`)).join('')}</table>` : vazio('Nenhuma ação encontrada', 'Ajuste os filtros ou direcione uma nova ação.');
   };
-  for (const id of ['f-secao', 'f-sit', 'f-status', 'f-origem', 'f-agrupar']) $(`#${id}`, raiz).addEventListener('change', carregar);
+  for (const id of ['f-secao', 'f-sit', 'f-status', 'f-origem', 'f-estr', 'f-agrupar']) $(`#${id}`, raiz).addEventListener('change', carregar);
   on(raiz, 'click', '[data-alternar-grupo]', (el) => {
     const id = Number(el.dataset.alternarGrupo);
     const abrir = !gruposAbertos.has(id);

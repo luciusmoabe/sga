@@ -16,6 +16,7 @@ export const diaEData = (data) => { const [, m, d] = data.split('-'); return `${
  * @type {{ id: string, rotulo: string, vale: (a: any, ctx: any) => boolean }[]}
  */
 export const ATALHOS = [
+  { id: 'estrategicas', rotulo: '★ Estratégicas', vale: (a) => !!a.estrategica },
   { id: 'atrasadas', rotulo: 'Atrasadas', vale: (a) => !!a.atrasada },
   { id: 'vencem', rotulo: 'Vencem em 7 dias', vale: (a, { hoje }) => emCurso(a) && a.prazo >= hoje && a.prazo <= somarDias(hoje, 7) },
   { id: 'paradas', rotulo: 'Sem movimento há 7+ dias', vale: (a) => !!a.parada },

@@ -5,9 +5,9 @@ import { abrirAlterarReuniao } from './reuniao-data.js';
 import { agendaComoBoot } from './agenda-equipe.js';
 import { agora, est } from './estado.js';
 import {
-  $, abrirForm, addDias, br, brCurto, confirmar, dataHora, diaSemana, esc, fmtMin, on, pilulaStatus, plural, PRIO, sem, seloNova, STATUS, tempoRestante, textoEtapa, toast, trilho, vazio,
+  $, abrirForm, addDias, br, brCurto, confirmar, dataHora, diaSemana, esc, estrela, fmtMin, on, pilulaStatus, plural, PRIO, sem, seloNova, STATUS, tempoRestante, textoEtapa, toast, trilho, vazio,
 } from './ui.js';
-import { abrirNovaAcaoDaSecao, abrirPedirPrazo, aceitarAcao, abrirAcao, abrirEditarAcao, abrirNovoImpedimento, abrirNovoRegistro, aceitaImpedimento, devolverAcao, validarAcao } from './acao-comum.js';
+import { abrirNovaAcaoDaSecao, abrirPedirPrazo, aceitarAcao, abrirAcao, abrirEditarAcao, abrirNovoImpedimento, abrirNovoRegistro, aceitaImpedimento, baixarRelatorioDaAcao, devolverAcao, podeGerarRelatorio, validarAcao } from './acao-comum.js';
 import { HORA_FECHAMENTO, TRANSICOES } from './regras.js';
 import { nomeDaReuniao, reuniaoDaAcao } from './reuniao-da-acao.js';
 import { haQuantoTempo, resumir, semRegistroRecente } from './diario.js';
@@ -408,7 +408,7 @@ export async function minhasAcoes(raiz) {
       ${lista.length ? lista.map((a) => `<article class="cartao acao${a.atrasada ? ' atrasada' : ''}" data-id="${a.id}">
         <header class="acao-topo">
           <div>
-            <h3>${esc(a.titulo)}</h3>
+            <h3>${estrela(a)}${esc(a.titulo)}</h3>
             <div class="acao-meta">Prazo <b class="num">${br(a.prazo)}</b> · ${esc(a.secao_sigla)}${a.interna ? ' · ação interna' : ''}${a.demandada_diretor || a.demandada_chefe ? ` · demandada em ${br(a.demandado_em || a.criada_em)}` : ''}</div>
             ${a.ultimo_registro_em ? `<div class="acao-ultimo-registro pequeno">Último registro ${haQuantoTempo(a.ultimo_registro_em, est.boot.hoje)}${a.ultimo_registro_por ? ` · ${esc(a.ultimo_registro_por)}` : ''}: “${esc(resumir(a.ultimo_registro_texto, 110))}”</div>` : ''}
           </div>
@@ -426,6 +426,7 @@ export async function minhasAcoes(raiz) {
         <footer class="acao-rodape">
           ${a.pode_registrar_diario && a.pode_executar ? '<button type="button" class="btn btn-sec btn-mini" data-registrar>+ Registrar andamento</button>' : ''}
           <button type="button" class="btn btn-fantasma btn-mini" data-detalhe>Detalhes e histórico</button>
+          ${podeGerarRelatorio() ? '<button type="button" class="btn btn-fantasma btn-mini" data-relatorio>Relatório (PDF)</button>' : ''}
           ${!ehMembro && !a.arquivada && a.status !== 'concluida' && !a.pedido_pendente && !a.pode_mudar_prazo ? '<button type="button" class="btn btn-fantasma btn-mini" data-prazo>Pedir novo prazo</button>' : ''}
           ${aceitaImpedimento(a) && a.pode_executar ? '<button type="button" class="btn btn-fantasma btn-mini" data-impedimento>Impedimento</button>' : ''}
           ${a.aguardando_validacao === 'chefe' && a.pode_validar_etapa && !ehMembro ? `<button type="button" class="btn btn-ok btn-mini" data-validar>${a.cadeia_aprovacao ? 'Aprovar' : 'Validar'}</button><button type="button" class="btn btn-fantasma btn-mini" data-devolver>Devolver</button>` : ''}
@@ -570,6 +571,11 @@ export async function minhasAcoes(raiz) {
   });
   on(raiz, 'keydown', '[data-min]', (el, ev) => { if (ev.key === 'Enter') $('[data-tempo]', el.closest('[data-id]')).click(); });
   on(raiz, 'click', '[data-detalhe]', (el) => abrirAcao(acaoDe(el).id, recarregar).catch(erro));
+  // Relatório executivo (PDF) direto do cartão: busca a ação inteira e o cabeçalho; o gerador só carrega agora.
+  on(raiz, 'click', '[data-relatorio]', async (el) => {
+    el.disabled = true;
+    try { await baixarRelatorioDaAcao(acaoDe(el).id); } catch (e) { toast(e.message || 'Não foi possível gerar o relatório.', 'erro'); } finally { el.disabled = false; }
+  });
   on(raiz, 'click', '[data-prazo]', (el) => abrirPedirPrazo(acaoDe(el), () => recarregar().catch(erro)));
 }
 

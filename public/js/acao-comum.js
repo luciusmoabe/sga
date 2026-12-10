@@ -2,7 +2,7 @@
 import { aoTopo, doTopo, oTopo, peloTopo } from './vocab.js';
 import { del, get, patch, post } from './api.js';
 import { agora, ehAdmin, ehDiretor, est, podeOperar } from './estado.js';
-import { abrirForm, addDias, br, confirmar, dataHora, esc, fmtMin, on, pilulaStatus, PRIO, toast } from './ui.js';
+import { abrirForm, addDias, br, confirmar, dataHora, esc, estrela, fmtMin, on, pilulaStatus, PRIO, toast } from './ui.js';
 
 /** Avisa a casca que as contagens dos selos do menu mudaram (ex.: ação nova aberta). */
 export const selosMudaram = () => window.dispatchEvent(new Event('sgc:selos'));
@@ -586,6 +586,18 @@ const copiarTexto = async (texto) => {
 const secaoRecolhivel = (titulo, quantidade, html, aberta) => `
   <details class="secao-rec"${aberta ? ' open' : ''}><summary><h3>${titulo}${quantidade != null ? ` <span class="suave pequeno">(${quantidade})</span>` : ''}</h3></summary>${html}</details>`;
 
+/** Quem vê o botão do relatório executivo (a rota do cabeçalho não está nas listas fechadas de Consulta e Membro). */
+export const podeGerarRelatorio = () => ['diretor', 'apoio', 'chefe', 'administrador'].includes(est.user?.perfil);
+
+/** Gera e baixa o relatório executivo (PDF) da ação. `acao` pode ser o id ou a ação já carregada; o gerador só é carregado aqui. */
+export async function baixarRelatorioDaAcao(acao) {
+  const id = typeof acao === 'object' ? acao.id : acao;
+  // O cabeçalho é o das atas: o da seção da ação (ou da mais próxima acima) quando ela tem um, senão o da instituição.
+  const [{ baixarPdfRelatorioAcao }, completa, cabecalho] = await Promise.all([
+    import('./pdf-relatorio.js'), typeof acao === 'object' ? acao : get(`/acoes/${id}`), get(`/acoes/${id}/cabecalho`)]);
+  await baixarPdfRelatorioAcao(completa, { hoje: est.boot.hoje, geradoEm: agora().toISOString(), cabecalho, termos: { peloTopo: peloTopo(), doTopo: doTopo() } });
+}
+
 export async function abrirAcao(id, aoMudar) {
   const a = await get(`/acoes/${id}`);
   const diarioFiltro = { tipo: '', tarefa: '', fonte: '' }; // filtros do diário e da linha do tempo (só enquanto a ficha está aberta)
@@ -604,7 +616,7 @@ export async function abrirAcao(id, aoMudar) {
   // O relatório executivo lê o cabeçalho pela rota `GET /acoes/:id/cabecalho`, que as listas fechadas de Consulta e Membro não incluem; por isso o botão é só dos demais perfis.
   const podeRelatorio = ['diretor', 'apoio', 'chefe', 'administrador'].includes(est.user?.perfil);
   const pCopiar = `
-    <div class="linha" style="justify-content:flex-end;margin:-6px 0 4px;gap:8px;flex-wrap:wrap">${podeRelatorio ? '<button type="button" class="btn btn-fantasma btn-mini" data-relatorio-pdf>Relatório executivo (PDF)</button>' : ''}<button type="button" class="btn btn-fantasma btn-mini" data-copiar-link>Copiar link da ação</button></div>
+    <div class="linha" style="justify-content:flex-end;margin:-6px 0 4px;gap:8px;flex-wrap:wrap">${a.pode_marcar_estrategica && !leitura ? `<button type="button" class="btn btn-fantasma btn-mini" data-estrategica aria-pressed="${a.estrategica}">${a.estrategica ? '★ Remover marca de estratégica' : '☆ Marcar como estratégica'}</button>` : ''}${podeRelatorio ? '<button type="button" class="btn btn-fantasma btn-mini" data-relatorio-pdf>Relatório executivo (PDF)</button>' : ''}<button type="button" class="btn btn-fantasma btn-mini" data-copiar-link>Copiar link da ação</button></div>
 `;
   const pInfo = `
     ${leitura ? '<div class="info">Somente leitura: você acompanha esta ação, mas quem a altera é a seção responsável.</div>'
@@ -764,6 +776,21 @@ export async function abrirAcao(id, aoMudar) {
     aoAbrir: (dlg) => {
       // Depois de registrar ou resolver, reabre o detalhe já com o histórico novo.
       const recarregar = async () => { reabrindo = true; dlg.close(); aoMudar?.(); try { await abrirAcao(a.id, aoMudar); } finally { reabrindo = false; } };
+      // A estrela de ação estratégica (só quem tem `pode_marcar_estrategica`): grava, e redesenha a estrela do título e o botão.
+      const pintarEstrela = () => { dlg.querySelector('h2').innerHTML = `${estrela(a)}${esc(a.titulo)}`; };
+      pintarEstrela();
+      on(dlg, 'click', '[data-estrategica]', async (el) => {
+        el.disabled = true;
+        try {
+          const r = await post(`/acoes/${a.id}/estrategica`, { estrategica: !a.estrategica });
+          a.estrategica = !!r.estrategica;
+          el.textContent = a.estrategica ? '★ Remover marca de estratégica' : '☆ Marcar como estratégica';
+          el.setAttribute('aria-pressed', String(a.estrategica));
+          pintarEstrela();
+          toast(a.estrategica ? 'Ação marcada como estratégica.' : 'Marca de estratégica removida.');
+          aoMudar?.();
+        } catch (e) { toast(e.message, 'erro'); } finally { el.disabled = false; }
+      });
       on(dlg, 'click', '[data-copiar-link]', async () => {
         toast(await copiarTexto(`${location.origin}/#/acao/${a.id}`) ? 'Link da ação copiado.' : 'Não foi possível copiar o link.');
       });
@@ -771,9 +798,7 @@ export async function abrirAcao(id, aoMudar) {
       on(dlg, 'click', '[data-relatorio-pdf]', async (el) => {
         el.disabled = true;
         try {
-          // O cabeçalho é o das atas: o da seção da ação (ou da mais próxima acima) quando ela tem um, senão o da instituição.
-          const [{ baixarPdfRelatorioAcao }, cabecalho] = await Promise.all([import('./pdf-relatorio.js'), get(`/acoes/${a.id}/cabecalho`)]);
-          await baixarPdfRelatorioAcao(a, { hoje: est.boot.hoje, geradoEm: agora().toISOString(), cabecalho, termos: { peloTopo: peloTopo(), doTopo: doTopo() } });
+          await baixarRelatorioDaAcao(a);
         } catch (e) { toast(e.message || 'Não foi possível gerar o relatório.', 'erro'); } finally { el.disabled = false; }
       });
       // Atualiza só o topo (contador embutido no selo de status) e o bloco das tarefas: marcar, adicionar,

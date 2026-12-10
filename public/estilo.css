@@ -408,6 +408,7 @@ label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 5px
 .pilula.st-bloqueada    { background: var(--amarelo-bg); color: var(--amarelo); }
 .pilula.st-concluida    { background: var(--verde-bg);   color: var(--verde);   }
 .pilula.atraso   { background: var(--vermelho-bg); color: var(--vermelho); }
+.estrela-acao { color: var(--estrela, #b45309); font-size: 1.4em; line-height: 1; margin-right: 4px; vertical-align: -0.08em; }
 .pilula.prio-alta{ background: var(--vermelho-bg); color: var(--vermelho); }
 .pilula.enc      { background: var(--line); color: var(--muted); }
 .pilula.prio-media { background: var(--pale); color: var(--muted); }
@@ -840,7 +841,7 @@ html:has(body.tv) { font-size: clamp(15px, min(1.15vw, 2.05vh), 26px); }
   --bg: #0c2a1e; --ink: #eef8f2; --muted: #b4d4c2; --card: #143826; --pale: #173d2a; --sidebar: #112e1f;
   --line: #2f5f46; --line-str: #4a8264;
   --ink-2: #8fe8b8; --green: #6fe0a8; --green-bg: #1a4e38; --azul-bg: #1a4e38;
-  --verde: #7fe3a8; --verde-bg: #1a4e38; --amarelo: #f4c75a; --amarelo-bg: #4a3d10; --vermelho: #ffa196; --vermelho-bg: #4b2620;
+  --verde: #7fe3a8; --verde-bg: #1a4e38; --amarelo: #f4c75a; --estrela: #f4c75a; --amarelo-bg: #4a3d10; --vermelho: #ffa196; --vermelho-bg: #4b2620;
   color-scheme: dark;
 }
 .tv dialog .segmento button[aria-pressed="true"], .tv dialog .pilula.nova, .tv dialog .btn-ok, .tv dialog .cal-dia.cal-escolhido { background: #4fcf90; color: #062219; }

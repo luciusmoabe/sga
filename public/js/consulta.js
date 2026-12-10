@@ -3,7 +3,7 @@
 import { dosPlural, todasAs } from './vocab.js';
 import { get } from './api.js';
 import { est } from './estado.js';
-import { $, br, esc, on, pilulaStatus, PRIO, STATUS, toast, vazio } from './ui.js';
+import { $, br, esc, estrela, on, pilulaStatus, PRIO, STATUS, toast, vazio } from './ui.js';
 import { abrirAcao } from './acao-comum.js';
 
 export const lePorTodosOsCentros = () => est.user?.perfil === 'consulta' || (est.user?.perfil === 'chefe' && !!est.user.ver_outros_centros);
@@ -22,6 +22,7 @@ export async function acoesDosCentros(raiz) {
       <div class="filtros-extra linha" id="c-filtros" style="margin:0">
         <div style="min-width:170px"><label for="c-secao">Seção</label><select id="c-secao"><option value="">Todas</option></select></div>
         <div style="min-width:170px"><label for="c-sit">Situação</label><select id="c-sit"><option value="abertas">Abertas</option><option value="atrasadas">Atrasadas</option><option value="concluidas">Concluídas</option><option value="encerradas">Encerradas</option></select></div>
+        <div style="min-width:170px"><label for="c-estr">Destaque</label><select id="c-estr"><option value="">Todas as ações</option><option value="1">★ Só estratégicas</option></select></div>
         <div style="min-width:170px"><label for="c-status">Status</label><select id="c-status"><option value="">Qualquer</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
       </div></div>
       <div class="tabela-rolagem" id="c-lista"></div></div>`;
@@ -35,10 +36,11 @@ export async function acoesDosCentros(raiz) {
   const desenhar = () => {
     const secao = $('#c-secao', raiz).value;
     const busca = $('#c-q', raiz).value.trim().toLowerCase();
-    const vistas = lista.filter((a) => (!secao || String(a.secao_id) === secao)
+    const soEstrategicas = $('#c-estr', raiz).value === '1';
+    const vistas = lista.filter((a) => (!secao || String(a.secao_id) === secao) && (!soEstrategicas || a.estrategica)
       && (!busca || `${a.titulo} ${a.detalhe || ''}`.toLowerCase().includes(busca)));
     $('#c-lista', raiz).innerHTML = vistas.length ? `<table class="tabela-lista"><thead><tr><th>Ação</th><th>Seção</th><th>Prazo</th><th>Situação</th></tr></thead><tbody>
-      ${vistas.map((a) => `<tr class="clicavel" data-acao="${a.id}" tabindex="0"><td><b>${esc(a.titulo)}</b> ${a.demandada_diretor ? '<span class="pilula diretor">Diretriz</span> ' : ''}<span class="pilula prio-${a.prioridade}">${PRIO[a.prioridade]}</span></td>
+      ${vistas.map((a) => `<tr class="clicavel" data-acao="${a.id}" tabindex="0"><td>${estrela(a)}<b>${esc(a.titulo)}</b> ${a.demandada_diretor ? '<span class="pilula diretor">Diretriz</span> ' : ''}<span class="pilula prio-${a.prioridade}">${PRIO[a.prioridade]}</span></td>
         <td data-rotulo="Seção">${esc(a.secao_sigla)}${a.somente_leitura ? '' : ' <span class="suave pequeno">(sua seção)</span>'}</td><td class="num" data-rotulo="Prazo">${br(a.prazo)}</td><td data-rotulo="Situação">${pilulaStatus(a)}</td></tr>`).join('')}</tbody></table>`
       : vazio('Nenhuma ação encontrada', 'Ajuste a busca ou os filtros.');
   };
@@ -54,6 +56,7 @@ export async function acoesDosCentros(raiz) {
   };
   for (const id of ['c-sit', 'c-status']) $(`#${id}`, raiz).addEventListener('change', () => carregar().catch((e) => toast(e.message, 'erro')));
   $('#c-secao', raiz).addEventListener('change', desenhar);
+  $('#c-estr', raiz).addEventListener('change', desenhar);
   let t;
   $('#c-q', raiz).addEventListener('input', () => { clearTimeout(t); t = setTimeout(desenhar, 200); });
   const abrir = (el) => abrirAcao(el.dataset.acao).catch((e) => toast(e.message, 'erro'));

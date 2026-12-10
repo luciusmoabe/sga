@@ -51,7 +51,7 @@ test('atalhos: cada um acha o que promete, e vários juntos mostram a união', (
   assert.deepEqual(com(['atrasadas', 'paradas']), [atrasada.id, parada.id], 'união');
   assert.deepEqual(com([]), ids(todas), 'nenhum atalho: sem filtro');
   assert.deepEqual(com(['inexistente']), ids(todas), 'atalho desconhecido é ignorado');
-  assert.equal(ATALHOS.length, 7);
+  assert.equal(ATALHOS.length, 8);
 });
 
 test('busca e atalhos combinam (E): o atalho só vale dentro do que a busca achou', () => {

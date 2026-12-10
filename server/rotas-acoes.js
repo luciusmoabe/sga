@@ -48,7 +48,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
   };
   const SEM_PERMISSOES = {
     pode_editar: false, pode_descrever: false, pode_mudar_prazo: false, pode_mudar_demanda: false, pode_excluir: false,
-    pode_executar: false, pode_comentar: false, pode_atribuir: false, pode_aceitar_demanda: false, pode_registrar_diario: false, pode_validar_etapa: false,
+    pode_executar: false, pode_comentar: false, pode_atribuir: false, pode_aceitar_demanda: false, pode_registrar_diario: false, pode_validar_etapa: false, pode_marcar_estrategica: false,
   };
   /** Marca `somente_leitura` e tira as permissões das ações que a pessoa só lê. O membro lê toda a árvore da seção,
    *  mas age só nas ações dele; numa ação de outra pessoa, só mexe (e comenta) onde há tarefa atribuída a ele. */
@@ -205,6 +205,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     compartilhada: !!a.compartilhada,
     encerrada: !!a.encerrada,
     arquivada: !!a.arquivada,
+    estrategica: !!a.estrategica,
     apresentada: !!a.apresentada_em,
     pedido_pendente: !!a.pedido_pendente,
     impedimentos_abertos: Number(a.impedimentos_abertos || 0),
@@ -347,6 +348,8 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       pode_aceitar_demanda: demandanteDe(user, a) && validacaoDe(a).aguardando_validacao === 'demandante',
       // Validar (ou devolver) a etapa do chefe: na cadeia, só o chefe da seção que está na vez; sem cadeia, o chefe com acesso à ação.
       pode_validar_etapa: podeValidarEtapa(user, a),
+      // A estrela de ação estratégica: Diretor, Apoio e Administrador marcam e desmarcam (o Administrador, em qualquer ação).
+      pode_marcar_estrategica: ['diretor', 'apoio', 'administrador'].includes(user.perfil),
     };
   };
   function podeValidarEtapa(user, a) {
@@ -581,6 +584,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       params.push(...ids, ...(comMinhas ? [req.user.id] : []), ...(aprova ? [req.user.secao_id] : []));
     }
     if (STATUS_OK.has(f.status)) { where.push('a.status = ?'); params.push(f.status); }
+    if (f.estrategica === '1') where.push('a.estrategica = 1'); // só as marcadas com a estrela
     if (f.origem === 'externa') where.push('a.demandante_externo is not null'); // demandas de entidades fora da subordinação ao Diretor
     if (ehISO(f.prazo)) { where.push('a.prazo = ?'); params.push(f.prazo); } // usado ao direcionar: ações já planejadas para o mesmo dia
     const sit = f.situacao || 'abertas';
@@ -716,6 +720,19 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     await run('update acoes set arquivada = 0 where id = ? and empresa_id = ?', a.id, empresaAtual());
     await run('insert into acao_comentarios (acao_id, usuario_id, texto, criado_em) values (?,?,?,?)',
       a.id, req.user.id, 'Ação desarquivada.', agoraISO());
+    return acaoOut(await q1(`${SELECT_ACAO} where a.id = ? and a.empresa_id = ?`, a.id, empresaAtual()));
+  }));
+
+  // Ação estratégica: a estrela que o Diretor, o Apoio e o Administrador põem (ou tiram) para destacar o que mais importa.
+  // Só marca: não muda semáforo, status, prazo nem validação. O histórico guarda quem marcou, em comentário da ação.
+  app.post('/api/acoes/:id/estrategica', permit('diretor', 'apoio', 'administrador'), h(async (req) => {
+    const a = await acaoVisivel(req.user, Number(req.params.id));
+    if (typeof req.body?.estrategica !== 'boolean') throw falha(400, 'Informe se a ação é estratégica (verdadeiro ou falso).');
+    if (!!a.estrategica !== req.body.estrategica) {
+      await run('update acoes set estrategica = ? where id = ? and empresa_id = ?', req.body.estrategica ? 1 : 0, a.id, empresaAtual());
+      await run('insert into acao_comentarios (acao_id, usuario_id, texto, criado_em) values (?,?,?,?)',
+        a.id, req.user.id, req.body.estrategica ? 'Ação marcada como estratégica.' : 'Marca de ação estratégica removida.', agoraISO());
+    }
     return acaoOut(await q1(`${SELECT_ACAO} where a.id = ? and a.empresa_id = ?`, a.id, empresaAtual()));
   }));
 
