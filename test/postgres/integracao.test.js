@@ -487,9 +487,9 @@ test('PostgreSQL real em cluster descartável', { timeout: 120000 }, async t => 
     const antes = await db.prepare('select * from acoes').all();
     assert.deepEqual(await aplicarMigracoes(db), [25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]);
     const depois = await db.prepare('select * from acoes').all();
-    const { esforco, devolucoes, iniciada_em, ...resto } = depois[0];
+    const { esforco, devolucoes, iniciada_em, estrategica, ...resto } = depois[0];
     assert.deepEqual(resto, antes[0], 'as colunas antigas ficam como estavam');
-    assert.deepEqual([esforco, Number(devolucoes), iniciada_em], [null, 0, null]);
+    assert.deepEqual([esforco, Number(devolucoes), iniciada_em, Number(estrategica)], [null, 0, null, 0]); // estrategica: migração 40
     await db.prepare("update acoes set esforco = 'grande', devolucoes = 2, iniciada_em = '2026-02-01T10:00:00'").run();
     await assert.rejects(db.prepare("update acoes set esforco = 'enorme'").run(), { code: '23514' });
     assert.deepEqual(await aplicarMigracoes(db), []);
