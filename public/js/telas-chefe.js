@@ -328,6 +328,9 @@ export async function minhasAcoes(raiz) {
   const CHAVE_ORDEM = 'agilis:ordem-acoes';
   const lerOrdem = () => { try { const v = localStorage.getItem(CHAVE_ORDEM); return ORDENS.some(([k]) => k === v) ? v : 'padrao'; } catch { return 'padrao'; } };
   const filtro = { ...FILTRO_VAZIO(), ordem: lerOrdem() };
+  // "Ocultar concluídas" tira as concluídas da aba "Todas ativas"; a última escolha fica neste navegador.
+  const CHAVE_OCULTAR = 'agilis:ocultar-concluidas';
+  let ocultarConcl = (() => { try { return localStorage.getItem(CHAVE_OCULTAR) === '1'; } catch { return false; } })();
   const ctxFiltro = {
     hoje: est.boot.hoje, usuarioId: est.user.id, secaoId: est.user.secao_id,
     semana: est.user.perfil === 'membro' ? null : est.boot.semana, semanaEquipe: agendaEquipe?.semana ?? null, rotuloDiretor: `Demandadas ${peloTopo()}`,
@@ -337,9 +340,9 @@ export async function minhasAcoes(raiz) {
   let painelAberto = false; // o painel "Filtros" (e, no celular, a ordenação) fica recolhido até a pessoa abrir
 
   const renderizar = () => {
-    const abertas = doEscopo(abertasT), concl = doEscopo(conclT), arq = doEscopo(arqT), todasAtivas = [...abertas, ...concl];
+    const abertas = doEscopo(abertasT), concl = doEscopo(conclT), arq = doEscopo(arqT), todasAtivas = ocultarConcl ? [...abertas] : [...abertas, ...concl];
     const f = (l) => aplicarFiltros(l, filtro, ctxFiltro);
-    const abertasF = f(abertas), conclF = f(concl), arqF = f(arq), ativasF = [...abertasF, ...conclF];
+    const abertasF = f(abertas), conclF = f(concl), arqF = f(arq), ativasF = ocultarConcl ? [...abertasF] : [...abertasF, ...conclF];
     // Guarda os minutos digitados e o foco, para que atualizar um cartão não apague o que está em outro.
     const digitado = new Map([...raiz.querySelectorAll('[data-min]')].filter((i) => i.value).map((i) => [i.closest('[data-id]').dataset.id, i.value]));
     const foco = raiz.contains(document.activeElement) ? document.activeElement.closest('[data-id]')?.dataset.id : null;
@@ -385,6 +388,7 @@ export async function minhasAcoes(raiz) {
         <button type="button" class="btn ${aba === 'abertas' ? 'btn-sec' : 'btn-fantasma'} btn-mini" data-aba="abertas">Abertas (${abertasF.length})</button>
         <button type="button" class="btn ${aba === 'concluidas' ? 'btn-sec' : 'btn-fantasma'} btn-mini" data-aba="concluidas">Concluídas (${conclF.length})</button>
         <button type="button" class="btn ${aba === 'arquivadas' ? 'btn-sec' : 'btn-fantasma'} btn-mini" data-aba="arquivadas">Arquivadas (${arqF.length})</button>
+        ${aba === 'ativas' ? `<label class="ma-ocultar"><input type="checkbox" id="ma-ocultar-concl" ${ocultarConcl ? 'checked' : ''}> Ocultar concluídas</label>` : ''}
       </div>
       <div class="ma-filtros" role="search" aria-label="Buscar, filtrar e ordenar as ações">
         <div class="ma-busca"><label class="sr" for="ma-busca">Buscar nas ações</label>
@@ -464,6 +468,11 @@ export async function minhasAcoes(raiz) {
 
   on(raiz, 'click', '[data-aba]', (el) => {
     aba = el.dataset.aba;
+    renderizar();
+  });
+  on(raiz, 'change', '#ma-ocultar-concl', (el) => {
+    ocultarConcl = el.checked;
+    try { localStorage.setItem(CHAVE_OCULTAR, ocultarConcl ? '1' : '0'); } catch { /* segue sem lembrar */ }
     renderizar();
   });
   on(raiz, 'click', '[data-escopo-ac]', (el) => { escopo = el.dataset.escopoAc; renderizar(); });
