@@ -14,6 +14,7 @@ import { ligarRevisaoAta } from './ata-revisao.js';
 import { combinados } from './combinados.js';
 import { nomePlural, nomeTipo } from './vocab.js';
 import { itensDoRelato, resumoInternas } from './relato-vista.js';
+import { barraDoTopo, rodape, abrirAtasAnteriores } from './reuniao-barra.js';
 import { abrirForm, addDias, br, confirmar, dataHora, diaSemana, esc, estrela, on, plural, sem, STATUS, toast, vazio } from './ui.js';
 import { DIAS_SEM_MOVIMENTO } from './regras.js';
 
@@ -152,9 +153,8 @@ export async function viewReuniaoEquipe(raiz, { id: idRota, q }) {
         <button class="btn btn-fantasma" data-a="visao" title="Visão geral">Visão geral</button>
         ${S.cartoes.map((c, i) => `<button class="tv-passo cor-${c.cor} ${S.passo === 'secao' && S.idx === i ? 'atual' : ''}" data-a="secao" data-i="${i}" aria-label="${esc(c.sigla || c.nome)}: ${c.cor}" title="${esc(c.nome)}"></button>`).join('')}
       </div>
-      <div class="linha"><button class="btn btn-sec" data-a="presenca">Presença (${presentes().length})</button><button class="btn btn-sec" data-a="informacao">Registrar informe</button>
-        <button class="btn btn-sec" data-a="proxima">${S.reuniao.proxima_em ? `Próxima: ${br(S.reuniao.proxima_em).slice(0, 5)}` : 'Próxima reunião'}</button>
-        <button class="btn btn-fantasma" data-a="sair">Sair sem encerrar</button><button class="btn btn-sec" data-a="encerrar">Encerrar reunião</button></div>${registros()}</header>`;
+      ${barraDoTopo({ presencaAcao: 'presenca', presentes: presentes().length, proxima: S.reuniao.proxima_em ? `Próxima: ${br(S.reuniao.proxima_em).slice(0, 5)}` : 'Próxima reunião' })}
+      ${registros()}</header>`;
   const registros = () => (S.reuniao.informacoes.length ? `<details class="tv-cartao tv-informacoes"><summary>Informes (${S.reuniao.informacoes.length})</summary>
       ${S.reuniao.informacoes.map((i) => `<div class="tv-decisao"><span style="white-space:pre-wrap">${esc(i.texto)}</span><span class="tv-decisao-acoes"><button type="button" class="btn btn-fantasma btn-mini" data-editar-info="${i.id}">Editar</button><button type="button" class="btn btn-fantasma btn-mini" data-excluir-info="${i.id}">Excluir</button></span></div>`).join('')}</details>` : '');
 
@@ -163,7 +163,7 @@ export async function viewReuniaoEquipe(raiz, { id: idRota, q }) {
     return `<div class="tv-palco"><div class="tv-centrado"><div class="suave">Reunião da equipe de ${diaSemana(S.reuniao.data)}, ${br(S.reuniao.data)}</div>
       <h2>Combinados da reunião</h2>
       ${c.length ? `<ol class="tv-combinados">${c.map((x) => `<li>${esc(x.texto)}</li>`).join('')}</ol>` : '<p class="nada">Nenhum combinado ativo.</p>'}</div></div>
-      <footer class="tv-rodape"><span class="tv-dica">Tecla → para começar</span><button class="btn btn-primario" data-a="visao">Iniciar reunião →</button></footer>`;
+      ${rodape('<span class="tv-dica">Tecla → para começar</span>', '<button class="btn btn-primario" data-a="visao">Iniciar reunião →</button>')}`;
   };
   const li = (t, cls = '') => `<li class="${cls}">${esc(t)}</li>`;
   const lista = (arr, vazioTxt) => (arr.length ? `<ul>${arr.join('')}</ul>` : `<p class="nada">${vazioTxt}</p>`);
@@ -190,8 +190,8 @@ export async function viewReuniaoEquipe(raiz, { id: idRota, q }) {
       ${verdes.length ? `<div class="tv-cartao"><div class="tv-verdes"><span>${sem('verde')} <b>No verde: apresentação oral é opcional.</b></span>
         ${verdes.map(({ c, i }) => `<button class="btn btn-sec" data-a="secao" data-i="${i}">${esc(c.sigla || c.nome)}</button>`).join('')}</div></div>` : ''}
       ${gerais.length ? `<div class="tv-decisoes">${gerais.map((d) => `<div><b>Geral</b> · ${esc(d.texto)}</div>`).join('')}</div>` : ''}</div>
-      <footer class="tv-rodape"><div class="linha"><button class="btn btn-sec" data-a="combinados">Ver combinados</button><button class="btn btn-sec" data-a="acao-nova">Nova ação</button><button class="btn btn-sec" data-a="decisao-geral">Decisão geral</button></div>
-        <button class="btn btn-primario" data-a="secao" data-i="0" ${S.cartoes.length ? '' : 'disabled'}>Começar pelas seções →</button></footer>`;
+      ${rodape('<button class="btn btn-sec" data-a="decisao-geral">Registrar decisão geral</button><button class="btn btn-sec" data-a="acao-nova">Nova ação</button>',
+        `<button class="btn btn-primario" data-a="secao" data-i="0" ${S.cartoes.length ? '' : 'disabled'}>Começar pelas seções →</button>`)}`;
   };
 
   const secao = () => {
@@ -225,9 +225,8 @@ export async function viewReuniaoEquipe(raiz, { id: idRota, q }) {
             <span class="tv-decisao-acoes"><button type="button" class="btn btn-fantasma btn-mini" data-editar-dec="${d.id}">Editar</button><button type="button" class="btn btn-fantasma btn-mini" data-excluir-dec="${d.id}">Excluir</button></span></div>`).join('')}</div>` : ''}
         </div>
       </div></div>
-      <footer class="tv-rodape"><div class="linha"><button class="btn btn-sec" data-a="ant" ${S.idx === 0 ? 'disabled' : ''}>← Anterior</button>
-        <button class="btn btn-sec" data-a="decisao">Registrar decisão</button><button class="btn btn-sec" data-a="acao-nova">Nova ação</button></div>
-        <div class="linha">${S.idx < S.cartoes.length - 1 ? '<button class="btn btn-primario" data-a="prox">Próxima →</button>' : '<button class="btn btn-primario" data-a="encerrar">Encerrar reunião</button>'}</div></footer>`;
+      ${rodape('<button class="btn btn-sec" data-a="decisao">Registrar decisão</button><button class="btn btn-sec" data-a="acao-nova">Nova ação</button>',
+        `<button class="btn btn-sec" data-a="ant" ${S.idx === 0 ? 'disabled' : ''}>← Anterior</button>${S.idx < S.cartoes.length - 1 ? '<button class="btn btn-primario" data-a="prox">Próxima →</button>' : '<button class="btn btn-primario" data-a="encerrar">Encerrar reunião</button>'}`)}`;
   };
 
   const desenhar = () => {
@@ -331,6 +330,7 @@ export async function viewReuniaoEquipe(raiz, { id: idRota, q }) {
       else if (a === 'proxima') formProxima();
       else if (a === 'decisao') formDecisao(false);
       else if (a === 'decisao-geral') formDecisao(true);
+      else if (a === 'atas') await abrirAtasAnteriores({ atualId: S.id, buscarLista: () => get('/reunioes-equipe'), buscarAta: (rid) => get(`/reunioes-equipe/${rid}`) });
       else if (a === 'sair') location.hash = '#/atas?i=equipe';
       else if (a === 'encerrar') {
         if (await confirmar({ titulo: 'Encerrar a reunião', texto: `A ata será montada com a presença, a situação das ações, as decisões, as novas ações e as informações.${presentes().length > 1 ? '' : ' Ninguém além de você está marcado como presente: registre a presença para que a equipe leia a ata.'}`, rotulo: 'Encerrar e montar a ata' })) {
