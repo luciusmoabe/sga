@@ -2,7 +2,7 @@
 
 ## Propósito
 
-O Departamento de Planejamento, Orçamento e Gestão é dividido em Centros e uma Coordenação, cada um com um chefe. Toda terça-feira, às 10h, o Diretor se reúne com esses chefes. O sistema existe para que essa reunião seja conduzida com dados atualizados: o que foi feito, o que vem a seguir, o que está atrasado ou travado e o que foi decidido.
+Uma organização é dividida em unidades (Centros, Coordenações e seções em geral), cada uma com um chefe. Toda semana (por padrão, na terça-feira, às 10h), o topo da organização (por padrão, o Diretor) se reúne com esses chefes. O sistema existe para que essa reunião seja conduzida com dados atualizados: o que foi feito, o que vem a seguir, o que está atrasado ou travado e o que foi decidido.
 
 O projeto nasceu como protótipo com dados fictícios, para validar o fluxo com o Diretor. Hoje também suporta várias empresas (órgãos) no mesmo sistema, com a empresa original como Empresa 1 (ver [MULTIEMPRESA.md](../MULTIEMPRESA.md)).
 

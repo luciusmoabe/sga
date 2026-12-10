@@ -1,6 +1,6 @@
 # Guia do usuário
 
-Os nomes das telas e dos tipos de unidade podem variar por empresa (vocabulário). Este guia usa os nomes do órgão original.
+Os nomes das telas e dos tipos de unidade podem variar por empresa (vocabulário). Este guia usa os nomes padrão. Os termos mais usados estão em [glossario.md](glossario.md).
 
 ## Todos os perfis
 

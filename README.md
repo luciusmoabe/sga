@@ -1,6 +1,6 @@
 # SGC — protótipo
 
-Sistema de acompanhamento semanal dos Centros do Departamento de Planejamento, Orçamento e Gestão.
+Sistema de acompanhamento semanal do trabalho das unidades de uma organização (Centros, Coordenações e seções em geral).
 Apoia a reunião presencial de terça-feira, 10h, entre o Diretor e os chefes de seção.
 
 Este é um **protótipo com dados fictícios**, feito para validar o fluxo com o Diretor antes de construir a versão definitiva. Não use dados reais nele.

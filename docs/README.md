@@ -1,6 +1,6 @@
 # Documentação do SGC / Agilis
 
-Sistema para gerir e acompanhar a produtividade semanal dos Centros do Departamento de Planejamento, Orçamento e Gestão. O uso principal é a reunião presencial de terça-feira, 10h, do Diretor com os chefes de seção, com TV por HDMI na sala.
+Sistema para gerir e acompanhar a produtividade semanal das unidades de uma organização. O uso principal é a reunião presencial periódica (por padrão, terça-feira, 10h) do topo (Diretor) com os chefes de seção, com TV por HDMI na sala. O sistema atende várias organizações, cada uma com os próprios nomes e dados.
 
 Esta pasta reúne a documentação geral. Os documentos que já existiam na raiz continuam valendo e são citados onde aprofundam um assunto.
 
@@ -40,4 +40,4 @@ Esta pasta reúne a documentação geral. Os documentos que já existiam na raiz
 - Idioma do produto, da interface, dos commits e dos comentários: português do Brasil. Nomes de código (tabelas, colunas, funções) também são em português.
 - Datas em ISO (`AAAA-MM-DD`) no banco e na API; na tela, formatadas com `br()`.
 - Erros de API: `{ "erro": "mensagem em português" }` com o status HTTP adequado.
-- Dados de exemplo são fictícios. Não inclua dados reais do Departamento no repositório.
+- Dados de exemplo são fictícios. Não inclua dados reais de nenhuma organização no repositório.
