@@ -264,7 +264,7 @@ export async function cartoesReuniao(db, semana, hoje) {
   const raizes = itens.map((p) => p.secao.id);
   const [acoesRaw, pedidosRaw, atRaw, impedimentosRaw] = todosIds.length ? await Promise.all([
     db.prepare(
-      `select a.id, a.secao_id, a.titulo, a.prazo, a.status, a.prioridade, a.encerrada, a.concluida_em,
+      `select a.id, a.secao_id, a.titulo, a.prazo, a.status, a.prioridade, a.estrategica, a.encerrada, a.concluida_em,
               coalesce((select sum(minutos) from tempo where acao_id = a.id), 0) tempo_total,
               s.sigla secao_sigla
        from acoes a join secoes s on s.id = a.secao_id
@@ -314,7 +314,7 @@ export async function cartoesReuniao(db, semana, hoje) {
   return itens.map((p) => ({
     ...p,
     atualizacao: atPor.get(p.secao.id) ?? null,
-    acoes: (acoesPor.get(p.secao.id) ?? []).map(({ secao_id, ...a }) => ({ ...a, atrasada: a.status !== 'concluida' && a.prazo < hoje })),
+    acoes: (acoesPor.get(p.secao.id) ?? []).map(({ secao_id, ...a }) => ({ ...a, estrategica: !!a.estrategica, atrasada: a.status !== 'concluida' && a.prazo < hoje })),
     pedidos: (pedidosPor.get(p.secao.id) ?? []).map(({ secao_id, ...x }) => x),
     impedimentos: (impedimentosPor.get(p.secao.id) ?? []).map(({ secao_id, ...i }) => ({ ...i, critico: !!i.critico })),
   }));

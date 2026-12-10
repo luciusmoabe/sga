@@ -14,7 +14,7 @@ import { ligarRevisaoAta } from './ata-revisao.js';
 import { combinados } from './combinados.js';
 import { nomePlural, nomeTipo } from './vocab.js';
 import { itensDoRelato, resumoInternas } from './relato-vista.js';
-import { abrirForm, addDias, br, confirmar, dataHora, diaSemana, esc, on, plural, sem, STATUS, toast, vazio } from './ui.js';
+import { abrirForm, addDias, br, confirmar, dataHora, diaSemana, esc, estrela, on, plural, sem, STATUS, toast, vazio } from './ui.js';
 import { DIAS_SEM_MOVIMENTO } from './regras.js';
 
 const ST = { em_andamento: 'Em andamento', rascunho: 'Ata em rascunho', enviada: 'Ata enviada' };
@@ -219,7 +219,7 @@ export async function viewReuniaoEquipe(raiz, { id: idRota, q }) {
             <span style="color:#e6d9a0">${esc(p.justificativa)}</span>
             <span class="linha"><button class="btn btn-ok" data-a="decidir" data-p="${p.id}" data-v="1">Aprovar</button><button class="btn btn-perigo" data-a="decidir" data-p="${p.id}" data-v="0">Recusar</button></span></div>`).join('')}
           <div class="tv-caixa"><h3>Ações da seção</h3></div>
-          ${c.acoes.length ? c.acoes.map((a) => `<button type="button" class="tv-acao ${a.situacao === 'atrasada' ? 'atrasada' : ''}" data-abrir-acao="${a.id}"><span class="linha1"><b>${esc(a.titulo)}</b><span>${STATUS[a.status]}</span></span>
+          ${c.acoes.length ? c.acoes.map((a) => `<button type="button" class="tv-acao ${a.situacao === 'atrasada' ? 'atrasada' : ''}" data-abrir-acao="${a.id}"><span class="linha1"><b>${estrela(a)}${esc(a.titulo)}</b><span>${STATUS[a.status]}</span></span>
             <small>${esc(a.secao_sigla || '')}${a.responsavel_nome ? ` · ${esc(a.responsavel_nome)}` : ''} · prazo ${br(a.prazo)}${a.situacao === 'atrasada' ? ' · atrasada' : a.situacao === 'parada' ? ' · sem atualização' : ''}</small></button>`).join('') : '<p class="nada">Nenhuma ação em aberto.</p>'}
           ${decs.length ? `<div class="tv-caixa"><h3>Decisões desta seção</h3></div><div class="tv-decisoes">${decs.map((d) => `<div class="tv-decisao"><span>${esc(d.texto)}</span>
             <span class="tv-decisao-acoes"><button type="button" class="btn btn-fantasma btn-mini" data-editar-dec="${d.id}">Editar</button><button type="button" class="btn btn-fantasma btn-mini" data-excluir-dec="${d.id}">Excluir</button></span></div>`).join('')}</div>` : ''}

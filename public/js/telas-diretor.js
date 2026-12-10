@@ -128,7 +128,7 @@ export async function centro(raiz, { id, q, refresh }) {
     <div class="cartao"><div class="linha entre"><h2>Ações abertas e recentes</h2>
       <span class="suave num">Tempo total registrado: <b>${fmtMin(d.tempo_total)}</b></span></div>
       ${d.acoes.length ? `<div class="tabela-rolagem"><table class="tabela-lista"><thead><tr><th>Ação</th><th>Prazo</th><th>Situação</th><th>Tempo</th></tr></thead><tbody>
-      ${d.acoes.map((a) => `<tr class="clicavel" data-acao="${a.id}" tabindex="0"><td><b>${esc(a.titulo)}</b><br><span class="suave pequeno">${esc(a.secao_sigla)} · prioridade ${PRIO[a.prioridade].toLowerCase()}</span></td>
+      ${d.acoes.map((a) => `<tr class="clicavel" data-acao="${a.id}" tabindex="0"><td>${estrela(a)}<b>${esc(a.titulo)}</b><br><span class="suave pequeno">${esc(a.secao_sigla)} · prioridade ${PRIO[a.prioridade].toLowerCase()}</span></td>
         <td class="num" data-rotulo="Prazo">${br(a.prazo)}</td><td data-rotulo="Situação">${pilulaStatus(a)}</td><td class="num" data-rotulo="Tempo">${fmtMin(a.tempo_total)}</td></tr>`).join('')}</tbody></table></div>`
         : vazio('Nenhuma ação em aberto', `As ações direcionadas a ${esteTipo('centro')} aparecerão aqui.`)}
       <p class="suave pequeno" style="margin-top:10px">${d.acoes_internas_visiveis ? 'Como Administrador, você vê também as ações internas das subseções.' : `Ações internas das subseções não aparecem aqui: ${oTopo()} vê só o resumo, salvo se o chefe compartilhar.`}</p></div>
@@ -331,7 +331,7 @@ export async function prazos(raiz, { refresh }) {
   raiz.innerHTML = `
     <div class="cabeca"><div><h1>Pedidos de novo prazo</h1><div class="sub">${lista.length ? plural(lista.length, 'pedido aguarda', 'pedidos aguardam') + ' decisão' : 'Nenhum pedido pendente'}</div></div></div>
     ${diretor ? '' : `<div class="info">Somente ${oTopo()} decide pedidos de prazo. Durante a reunião, o Apoio pode registrar a decisão no Modo Reunião.</div>`}
-    ${lista.length ? lista.map((p) => `<div class="cartao"><div class="linha entre"><h3>${esc(p.acao_titulo)}</h3><span class="pilula">${esc(p.secao_sigla)}</span></div>
+    ${lista.length ? lista.map((p) => `<div class="cartao"><div class="linha entre"><h3>${estrela({ estrategica: p.estrategica })}${esc(p.acao_titulo)}</h3><span class="pilula">${esc(p.secao_sigla)}</span></div>
       <p class="suave" style="margin:4px 0 8px">Pedido de ${esc(p.usuario_nome || '')} em ${dataHora(p.criado_em)}</p>
       <p><b class="num">${br(p.prazo_atual)}</b> → <b class="num">${br(p.novo_prazo)}</b></p><p>${esc(p.justificativa)}</p>
       ${diretor ? `<div class="linha"><button class="btn btn-ok" data-decidir="${p.id}" data-aprovar="1">Aprovar novo prazo</button><button class="btn btn-perigo" data-decidir="${p.id}" data-aprovar="0">Recusar</button></div>` : ''}</div>`).join('')

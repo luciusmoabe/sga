@@ -5,7 +5,7 @@
 // `gestao-calculo.js` (puro, com teste).
 import { get } from './api.js';
 import { est } from './estado.js';
-import { addDias, br, brCurto, esc, fmtMin, plural, sem, vazio } from './ui.js';
+import { addDias, br, brCurto, esc, estrela, fmtMin, plural, sem, vazio } from './ui.js';
 import { doTopo } from './vocab.js';
 import { LIMITES, calcularGestao } from './gestao-calculo.js';
 
@@ -38,7 +38,7 @@ export function radarHTML(g, max = Infinity) {
     return `<li class="gestao-risco n-${r.nivel}"><div class="gestao-risco-cab"><span class="gestao-nivel" title="${nome}"><span aria-hidden="true">${forma}</span> ${nome}</span>
       <b>${titulo}</b>${DESTINO[r.chave] ? `<a class="btn btn-sec btn-mini" href="${DESTINO[r.chave]}">Abrir</a>` : ''}</div>
       <p class="suave pequeno">${esc(dica)}</p>
-      ${r.acoes.length ? `<ul>${r.acoes.map((a) => `<li><a href="#/acao/${a.id}">${esc(a.titulo)}</a> <span class="suave">${a.secao ? `${esc(a.secao)} · ` : ''}${a.dias > 0 ? `${a.dias} d de atraso` : a.dias === 0 ? 'vence hoje' : `vence em ${br(a.prazo)}`}</span></li>`).join('')}${r.n > r.acoes.length ? `<li class="suave">e mais ${r.n - r.acoes.length}</li>` : ''}</ul>` : ''}</li>`;
+      ${r.acoes.length ? `<ul>${r.acoes.map((a) => `<li>${estrela(a)}<a href="#/acao/${a.id}">${esc(a.titulo)}</a> <span class="suave">${a.secao ? `${esc(a.secao)} · ` : ''}${a.dias > 0 ? `${a.dias} d de atraso` : a.dias === 0 ? 'vence hoje' : `vence em ${br(a.prazo)}`}</span></li>`).join('')}${r.n > r.acoes.length ? `<li class="suave">e mais ${r.n - r.acoes.length}</li>` : ''}</ul>` : ''}</li>`;
   }).join('')}</ol>`;
 }
 

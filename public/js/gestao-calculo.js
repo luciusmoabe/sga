@@ -14,7 +14,7 @@ export const LIMITES = {
 const emCurso = (a) => a.status !== 'concluida' && !a.encerrada && !a.arquivada;
 const diaDe = (ts) => (ts ? dataNoFuso(instante(ts)) : null);
 const porPrazo = (x, y) => x.prazo.localeCompare(y.prazo) || x.id - y.id;
-const resumo = (a, hoje) => ({ id: a.id, titulo: a.titulo, prazo: a.prazo, dias: diasEntre(a.prazo, hoje), secao: a.secao_sigla || '' });
+const resumo = (a, hoje) => ({ id: a.id, titulo: a.titulo, prazo: a.prazo, dias: diasEntre(a.prazo, hoje), secao: a.secao_sigla || '', estrategica: !!a.estrategica });
 
 /** Faixas de prazo das ações em curso, em relação a hoje. */
 export function horizonte(abertas, hoje) {

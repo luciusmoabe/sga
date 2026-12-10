@@ -8,7 +8,7 @@
 import { aoTopo, oTopo } from './vocab.js';
 import { get, patch } from './api.js';
 import { est } from './estado.js';
-import { $, addDias, br, esc, on, pilulaStatus, plural, PRIO, toast, vazio } from './ui.js';
+import { $, addDias, br, esc, estrela, on, pilulaStatus, plural, PRIO, toast, vazio } from './ui.js';
 import { abrirAcao } from './acao-comum.js';
 
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -145,13 +145,13 @@ export async function agenda(raiz) {
     const partes = [];
     if (comData) partes.push(t.data ? `<span class="${t.atrasada ? 'cal-vermelho' : ''}">${t.atrasada ? 'Atrasada · ' : ''}${br(t.data)}</span>` : '<span>Sem data</span>');
     else if (t.atrasada) partes.push('<span class="cal-vermelho">Atrasada</span>');
-    partes.push(`<span>Ação: ${esc(t.acao_titulo)}</span>`);
+    partes.push(`<span>Ação: ${estrela({ estrategica: t.acao_estrategica })}${esc(t.acao_titulo)}</span>`);
     partes.push(t.responsavel_id === est.user.id ? '<span><b>Você</b> é o responsável</span>' : `<span>${t.responsavel_nome ? `Responsável: ${esc(t.responsavel_nome)}` : 'Sem responsável'}</span>`);
     return partes.join('');
   };
   const linhaAcao = (a, { comPrazo = false } = {}) => `<button type="button" class="cal-item" data-abrir="${a.id}">
     <span class="cal-tipo cal-tipo-acao">Ação</span>
-    <span class="cal-item-corpo"><span class="cal-item-titulo">${esc(a.titulo)}</span>
+    <span class="cal-item-corpo"><span class="cal-item-titulo">${estrela(a)}${esc(a.titulo)}</span>
       <span class="cal-item-meta">${comPrazo ? `<span class="cal-vermelho">Atrasada desde ${br(a.prazo)}</span>` : ''}<span class="pilula" title="Seção responsável">${esc(a.secao_sigla)}</span> ${pilulaStatus(a)} <span class="pilula prio-${a.prioridade}">Prioridade ${PRIO[a.prioridade].toLowerCase()}</span></span></span></button>`;
   const linhaTarefa = (t, opcoes) => {
     const corpo = `<span class="cal-tipo cal-tipo-tarefa">Tarefa</span>

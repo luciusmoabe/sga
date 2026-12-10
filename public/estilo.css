@@ -409,6 +409,7 @@ label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 5px
 .pilula.st-concluida    { background: var(--verde-bg);   color: var(--verde);   }
 .pilula.atraso   { background: var(--vermelho-bg); color: var(--vermelho); }
 .estrela-acao { color: var(--estrela, #b45309); font-size: 1.4em; line-height: 1; margin-right: 4px; vertical-align: -0.08em; }
+body.tv .estrela-acao { color: #f4c75a; }
 .pilula.prio-alta{ background: var(--vermelho-bg); color: var(--vermelho); }
 .pilula.enc      { background: var(--line); color: var(--muted); }
 .pilula.prio-media { background: var(--pale); color: var(--muted); }

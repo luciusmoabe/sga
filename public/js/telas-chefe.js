@@ -90,7 +90,7 @@ function quadroAtencaoHTML(abertas, ctx) {
     <h2 id="atencao-titulo">Precisa de atenção</h2>
     ${itens.length ? `<p class="atencao-lead">Estas ações estão atrasadas, vencem até a reunião em que serão tratadas (${ctx.semanaEquipe ? `a da equipe, ${diaEData(ctx.semanaEquipe)}, ou a da organização, ${diaEData(ctx.semana)}` : `a da organização, ${diaEData(ctx.semana)}`}) ou estão há algum tempo sem andamento registrado. Atualizar o status mantém ${oTopo()} a par antes da reunião.</p>
       <ul class="atencao-lista">${itens.slice(0, MAX).map(({ a, m }) => `<li data-atencao="${a.id}">
-        <div class="atencao-item-titulo">${esc(a.titulo)}</div>
+        <div class="atencao-item-titulo">${estrela(a)}${esc(a.titulo)}</div>
         <div class="pequeno"><span class="${m.classe}">${m.texto}</span> · ${pilulaStatus(a)}</div>
         <div class="atencao-botoes">${botoesRapidos(a)}</div></li>`).join('')}</ul>
       ${itens.length > MAX ? `<p class="pequeno"><a href="#/minhas-acoes">E mais ${itens.length - MAX} em Minhas ações</a></p>` : ''}`
@@ -134,7 +134,7 @@ function quadroNovasHTML(abertas) {
     <div class="linha entre"><h2 id="novas-titulo">Chegaram para você</h2><span class="pilula nova">${plural(novas.length, 'ação nova', 'ações novas')}</span></div>
     <p class="suave pequeno" style="margin:2px 0 10px">Ações direcionadas à seção que você ainda não abriu. Abra cada uma para ver o que foi pedido; quem direcionou fica sabendo que você já viu.</p>
     <ul class="novas-lista">${novas.map((a) => `<li><button type="button" class="novas-item" data-acao="${a.id}">
-      <span class="novas-item-titulo">${esc(a.titulo)}</span>
+      <span class="novas-item-titulo">${estrela(a)}${esc(a.titulo)}</span>
       <span class="pequeno suave">${a.secao_id !== est.user.secao_id ? `${esc(a.secao_sigla)} · ` : ''}Recebida em ${dataHora(a.recebida_em)}${a.demandado_por_nome ? ` · de ${esc(a.demandado_por_nome)}` : ''} · prazo <span class="num">${br(a.prazo)}</span></span>
     </button></li>`).join('')}</ul>
   </section>
@@ -150,7 +150,7 @@ function quadroValidarHTML(lista) {
     <div class="linha entre"><h2 id="validar-titulo">Aguardando sua validação</h2><span class="pilula validacao">${plural(lista.length, 'ação', 'ações')}</span></div>
     <p class="suave pequeno" style="margin:2px 0 10px">Ações que você atribuiu a membros da equipe ou direcionou às subseções e que foram concluídas. Valide ou aceite, ou devolva para ajuste dizendo o que falta.</p>
     <ul class="novas-lista">${lista.map((a) => `<li data-validar-item="${a.id}"><div class="novas-item novas-item-estatico">
-      <span class="novas-item-titulo">${esc(a.titulo)}</span>
+      <span class="novas-item-titulo">${estrela(a)}${esc(a.titulo)}</span>
       <span class="pequeno suave">Concluída por ${esc(a.responsavel_nome || (a.aguardando_validacao === 'demandante' ? `${a.secao_sigla || a.secao_nome}` : 'um membro da equipe'))}${a.concluida_em ? ` em ${dataHora(a.concluida_em)}` : ''} · prazo <span class="num">${br(a.prazo)}</span></span>
       <span class="atencao-botoes">${a.aguardando_validacao === 'demandante' ? '<button type="button" class="btn btn-ok btn-mini" data-aceitar-q>Aceitar e encerrar</button>' : `<button type="button" class="btn btn-ok btn-mini" data-validar-q>${a.cadeia_aprovacao ? 'Aprovar' : 'Validar'}</button>`}
         <button type="button" class="btn btn-fantasma btn-mini" data-devolver-q>Devolver para ajuste</button>
@@ -271,7 +271,7 @@ export async function inicio(raiz, { refresh }) {
     <div class="espaco"></div>
     <div class="cartao"><div class="linha entre"><h2>Próximas ações</h2><a href="#/minhas-acoes">Ver todas</a></div>
       ${abertas.length ? `<table><tbody>${abertas.slice(0, 4).map((a) => `<tr class="clicavel" data-acao="${a.id}" tabindex="0">
-        <td><b>${esc(a.titulo)}</b>${a.demandada_diretor ? `<div class="suave pequeno" style="color:var(--verde);margin-top:2px">Demandada ${peloTopo()} em ${br(a.demandado_em || a.criada_em)}</div>` : a.demandada_chefe ? `<div class="suave pequeno" style="color:var(--verde);margin-top:2px">Demandada por ${esc(a.demandado_por_nome || 'o chefe da seção acima')} em ${br(a.demandado_em || a.criada_em)}</div>` : ''}</td>
+        <td>${estrela(a)}<b>${esc(a.titulo)}</b>${a.demandada_diretor ? `<div class="suave pequeno" style="color:var(--verde);margin-top:2px">Demandada ${peloTopo()} em ${br(a.demandado_em || a.criada_em)}</div>` : a.demandada_chefe ? `<div class="suave pequeno" style="color:var(--verde);margin-top:2px">Demandada por ${esc(a.demandado_por_nome || 'o chefe da seção acima')} em ${br(a.demandado_em || a.criada_em)}</div>` : ''}</td>
         <td class="num">${br(a.prazo)}</td><td>${pilulaStatus(a)}</td></tr>`).join('')}</tbody></table>`
         : vazio('Nenhuma ação em aberto', `Quando ${oTopo()} direcionar algo, aparecerá aqui.`)}</div>`;
   raiz.innerHTML = `

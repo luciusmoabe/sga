@@ -38,7 +38,11 @@ function licoes() {
   const membro = eh('membro');
   const consulta = eh('consulta');
   const gestao = eh('diretor', 'apoio', 'administrador');
-  const L = [{ id: 'comeco', titulo: 'Conhecendo o Agilis', resumo: 'O menu, a Agenda e como o tutorial funciona.', passos: PASSOS_COMUNS() }];
+  const passosComeco = PASSOS_COMUNS();
+  if (eh('diretor', 'apoio', 'chefe', 'administrador')) {
+    passosComeco.push({ rota: null, alvo: ['.menu', '.abas-movel'], titulo: 'Notificações no celular', texto: 'Para receber o lembrete da atualização no celular, abra <b>Notificações no celular</b> (no menu; no celular, em <b>Mais</b>) e toque em <b>Ativar notificações neste aparelho</b>. A mensagem nunca traz dados das ações. No iPhone só funciona com o Agilis instalado na tela de início.' });
+  }
+  const L = [{ id: 'comeco', titulo: 'Conhecendo o Agilis', resumo: 'O menu, a Agenda e como o tutorial funciona.', passos: passosComeco }];
 
   // Versão nova: quem a liga ganha uma lição sobre as áreas do menu, as abas e o botão Nova ação.
   if (nova()) {
@@ -74,6 +78,9 @@ function licoes() {
         { rota: '#/diario', alvo: ['.diario-tela-filtros', ...menu('diario')], titulo: 'Meu diário e Diário da seção', texto: 'No menu, <b>Diário</b> junta os registros por dia. <b>Meu diário</b> traz o que você registrou; <b>Diário da seção</b> (só para o chefe) traz o de toda a equipe, com filtro por <b>pessoa</b>, <b>ação</b> e <b>tipo</b>. Escolha o <b>período</b> (7 ou 30 dias, o mês ou datas livres) e use <b>Copiar resumo</b> para levar o texto à atualização, a um e-mail ou ao SEI. Clique na ação de um registro para abri-la.' },
         { rota: '#/minhas-acoes', alvo: '.abas-lista', titulo: 'Suas ações', texto: 'As abas separam <b>Todas ativas</b>, <b>Abertas</b>, <b>Concluídas</b> e <b>Arquivadas</b>. Para ver o que foi arquivado, abra <b>Arquivadas</b>; o botão <b>Desarquivar</b>, no cartão, traz a ação de volta.' },
         { rota: '#/minhas-acoes', alvo: '.cartao.acao', titulo: 'Cada cartão é uma ação', texto: 'Os selos mostram o que importa (atrasada, nova, aguardando validação). Por aqui você muda o <b>status</b> e registra o <b>tempo em minutos</b>. <b>Concluir exige tempo maior que zero.</b>' },
+        { rota: '#/minhas-acoes', alvo: ['.ma-atalhos', '.cartao.acao'], titulo: 'Ação estratégica ★', texto: 'A <b>estrela</b> destaca as ações que mais importam. Você a marca (ou tira) na ficha da ação, nas ações da sua seção; o Diretor, o Apoio e o Administrador também marcam, e todos que enxergam a ação veem a estrela. Para listar só essas, use o atalho <b>★ Estratégicas</b>. É só uma marca: não muda o semáforo, o status nem o prazo.' },
+        { rota: '#/minhas-acoes', alvo: ['[data-relatorio]', '.cartao.acao'], titulo: 'Relatório executivo (PDF)', texto: 'O botão <b>Relatório (PDF)</b>, no cartão ou na ficha, gera em segundos um documento de 1 a 2 páginas com o <b>cabeçalho da ata</b>: situação, resumo, o que pede atenção, tarefas, impedimentos e os últimos registros do diário. Serve para levar a ação a uma reunião ou anexar a um processo.' },
+        { rota: '#/minhas-acoes', alvo: ['#btn-nova-acao', '.cartao.acao'], titulo: 'Duplicar, modelos e colar lista', texto: 'Na ficha, <b>Duplicar ação</b> copia título, detalhe, prioridade e tarefas (sem datas, responsável nem histórico). <b>Salvar como modelo</b> guarda esse esqueleto; em <b>Nova ação</b>, <b>Começar de um modelo</b> o preenche, e <b>Gerenciar modelos</b> mostra a lista. <b>Colar lista</b> transforma um texto (e-mail, WhatsApp) em uma tarefa por linha: a que começa com ✅ já entra concluída. <b>Mover</b>, em cada tarefa, passa-a para outra ação.' },
         { rota: '#/minhas-acoes', alvo: '.cartao.acao', titulo: 'A ficha da ação', texto: 'Em <b>Detalhes e histórico</b> você cria <b>tarefas</b> (apoio, não mudam o status), registra <b>impedimentos</b> (quem trava a ação; ficam como histórico, não se apagam) e comenta. Em ação criada por outra pessoa, o prazo só muda pelo botão <b>Pedir novo prazo</b>.' },
         { rota: '#/minhas-acoes', alvo: ['#btn-nova-acao', '#nova-acao-global'], titulo: 'Criar uma ação', texto: 'Informe título, prazo, prioridade e, se quiser, o <b>responsável</b> entre os membros da sua seção. A ação chega para ele como "nova". Quando ele concluir, você <b>valida</b> ou <b>devolve</b> com o motivo.' },
       ] },
@@ -91,7 +98,8 @@ function licoes() {
       { id: 'equipe', titulo: 'Sua equipe e as reuniões', resumo: 'Membros, combinados e atas.', passos: [
         { rota: '#/equipe', alvo: '#conteudo .cabeca', titulo: 'Minha equipe', texto: 'Cadastre os membros da seção, escolha quem é <b>Membro</b> ou <b>Suplente</b> (o suplente tem os mesmos poderes que você), desative quem sair (a pessoa continua nos registros, com o nome) e redefina senhas. <b>Excluir</b> só vale para quem nunca deixou histórico, como um cadastro feito por engano.' },
         { rota: '#/combinados', alvo: '#conteudo .cabeca', titulo: 'Combinados', texto: 'Os acordos lembrados na abertura das reuniões. Você consulta aqui o que está valendo.' },
-        { rota: '#/atas', alvo: '#conteudo .cabeca', titulo: 'Reuniões e atas', texto: 'As atas enviadas ficam aqui. Quem participou pode <b>sugerir revisão</b>. Para reunir a sua própria equipe, use o seletor de <b>equipe</b> no alto da tela.' },
+        { rota: '#/atas', alvo: ['.seletor-instancia', '#conteudo .cabeca'], titulo: 'Reuniões e atas', texto: 'As atas enviadas ficam aqui. Quem participou pode <b>sugerir revisão</b>. O seletor <b>Organização / Minha equipe</b> no alto troca a instância: em <b>Minha equipe</b> ficam as reuniões que você faz com a sua própria equipe.' },
+        { rota: '#/atas', alvo: ['.seletor-instancia', '#conteudo .cabeca'], titulo: 'Reunião da equipe', texto: 'Em <b>Minha equipe</b> você inicia a reunião, marca a presença, apresenta <b>uma seção subordinada por vez</b> (a sua não é apresentada), registra decisões, informes e novas ações e, ao encerrar, revisa e envia a ata, com o cabeçalho que você definir em <b>Configuração da reunião</b>. É independente da reunião do Diretor. <b>Combinados</b>, <b>Atualização</b> e <b>Configuração da reunião</b> também têm o mesmo seletor.' },
       ] },
     );
   }
@@ -132,6 +140,7 @@ function licoes() {
       ] },
       { id: 'acompanhar', titulo: 'Acompanhando e decidindo', resumo: 'Lista de ações, pedidos de prazo e aceite.', passos: [
         { rota: '#/acoes', alvo: '.filtros-acoes', titulo: 'Todas as ações', texto: 'Filtre por seção, situação, origem e status, ou busque por texto. Uma ação enviada a várias seções aparece <b>agrupada</b>. Na ficha de cada ação, o <b>Diário de progresso</b> mostra o andamento registrado por quem executa (você lê, não registra).' },
+        { rota: '#/acoes', alvo: ['#f-estr', '.filtros-acoes'], titulo: 'Ação estratégica ★', texto: 'A estrela marca as ações que mais importam. Você (e o Apoio, o Administrador e o chefe, na própria seção) a marca na ficha da ação; cada mudança deixa um comentário. No filtro <b>Destaque</b> escolha <b>Só estratégicas</b>. A ficha também tem o botão <b>Relatório executivo (PDF)</b>, com a situação, o que pede atenção e os últimos registros do diário.' },
         { rota: '#/prazos', alvo: '#conteudo .cabeca', titulo: 'Pedidos de novo prazo', texto: `Cada pedido traz o prazo atual, o proposto e a justificativa. ${topo} decide: <b>Aprovar</b> ou <b>Recusar</b>. O Apoio só decide dentro de uma reunião em andamento.` },
         { rota: '#/acoes', alvo: '#lista-acoes', titulo: 'Aceite', texto: `Ações concluídas que ${doTopo()} demandou esperam o <b>aceite</b> (ou a devolução, com motivo). Se foram delegadas a um membro, o chefe valida primeiro.` },
       ] },
@@ -149,6 +158,7 @@ function licoes() {
         ] : [
           { rota: '#/configuracao', alvo: '#conteudo .cabeca', titulo: 'Configuração da ata', texto: 'Aqui você configura o cabeçalho e a rotina da ata das reuniões.' },
         ]),
+        ...(eh('diretor', 'administrador') ? [{ rota: '#/uso', alvo: '#conteudo .cabeca', titulo: 'Uso das telas', texto: 'Mostra quantas vezes cada tela foi aberta, por perfil e por versão, e quais ninguém abriu. A contagem é <b>anônima</b>: não diz quem abriu. Serve para decidir o que simplificar.' }] : []),
         { rota: '#/produtividade', alvo: '#conteudo .cabeca', titulo: 'Produtividade', texto: 'Indicadores das <b>unidades</b>, sempre comparados com o período anterior. Não use um indicador sozinho nem compare unidades de natureza diferente.' },
       ] },
     );

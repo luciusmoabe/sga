@@ -26,7 +26,7 @@ export function janelasDoRelato(semana, hoje = hojeISO(), intervalo = 7) {
 export const ehPublica = (a) => !a.interna || !!a.compartilhada;
 
 const acaoOut = (a) => ({
-  id: a.id, titulo: a.titulo, prazo: a.prazo, status: a.status, prioridade: a.prioridade,
+  id: a.id, titulo: a.titulo, prazo: a.prazo, status: a.status, prioridade: a.prioridade, estrategica: !!a.estrategica,
   secao_id: a.secao_id, secao_sigla: a.secao_sigla,
   interna: !!a.interna, compartilhada: !!a.compartilhada,
   ...(a.concluida_em ? { concluida_em: a.concluida_em } : {}),
@@ -39,7 +39,7 @@ export async function montarRelato(db, secaoId, semana, hoje = hojeISO(), interv
   const ids = await subarvore(db, secaoId);
   const lugares = marks(ids);
   const emp = empresaAtual();
-  const base = `select a.id, a.titulo, a.prazo, a.status, a.prioridade, a.secao_id, a.interna, a.compartilhada, a.concluida_em,
+  const base = `select a.id, a.titulo, a.prazo, a.status, a.prioridade, a.estrategica, a.secao_id, a.interna, a.compartilhada, a.concluida_em,
       s.sigla as secao_sigla from acoes a join secoes s on s.id = a.secao_id`;
   const [abertas, concluidasBrutas, impedimentos] = await Promise.all([
     db.prepare(`${base} where a.empresa_id = ? and a.secao_id in (${lugares}) and a.status != 'concluida' and a.encerrada = 0 and a.arquivada = 0

@@ -4,7 +4,7 @@
 import { aoTopo, oTopo } from './vocab.js';
 import { get, put } from './api.js';
 import { est } from './estado.js';
-import { $, addDias, br, dataHora, diaSemana, esc, on, STATUS, toast, vazio } from './ui.js';
+import { $, addDias, br, dataHora, diaSemana, esc, estrela, on, STATUS, toast, vazio } from './ui.js';
 import { abrirAcao, abrirNovoImpedimento, abrirResolverImpedimento } from './acao-comum.js';
 import { HORA_FECHAMENTO } from './regras.js';
 import { destaquesParaRelato } from './diario.js';
@@ -19,7 +19,7 @@ const pilulaInterna = (a) => (a.interna && !a.compartilhada
   ? ` <span class="pilula" title="Não aparece ${aoTopo()}: entra só na contagem">Interna</span>` : '');
 
 const linhaAcao = (a, { concluida = false } = {}) => `<div class="item relato-item" data-acao="${a.id}">
-  <span><b>${esc(a.titulo)}</b> <span class="suave pequeno">${esc(a.secao_sigla)} · ${concluida ? `concluída em ${dataHora(a.concluida_em).slice(0, 10)}` : `prazo ${br(a.prazo)}`}</span>
+  <span>${estrela(a)}<b>${esc(a.titulo)}</b> <span class="suave pequeno">${esc(a.secao_sigla)} · ${concluida ? `concluída em ${dataHora(a.concluida_em).slice(0, 10)}` : `prazo ${br(a.prazo)}`}</span>
     ${pilulaStatus(a)}${pilulaInterna(a)}</span>
   <span class="linha" style="gap:4px"><button type="button" class="btn btn-fantasma btn-mini" data-abrir="${a.id}">Abrir</button>
     ${concluida ? '' : `<button type="button" class="btn btn-fantasma btn-mini" data-imp-novo="${a.id}">Registrar impedimento</button>`}</span></div>`;

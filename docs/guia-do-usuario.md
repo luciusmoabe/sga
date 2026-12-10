@@ -30,7 +30,11 @@ Os nomes das telas e dos tipos de unidade podem variar por empresa (vocabulário
 6. **Minha atualização:** confira a atualização montada automaticamente, acrescente observações (o botão **Sugerir destaques do diário** traz os registros da semana, entregas primeiro, sem ações internas; você revê o texto) e envie até a **segunda, 18h**. Se algo mudar depois, a tela avisa que a atualização está desatualizada; enviar de novo cria nova versão.
 7. **Minha equipe:** cadastre membros, desative ou reative, redefina senhas e **exclua** um cadastro feito por engano (só quem nunca deixou histórico: com ações, tempo ou comentários, use Desativar; suplentes e chefes de subseção também saem por Desativar).
 8. **Redirecionar** uma ação para a própria seção ou subseções; **atribuir** um responsável; **validar** ou **devolver** o que um membro concluiu. Numa **demanda do Diretor** concluída por alguém da subseção, cada chefe do caminho **aprova na sua vez**, do mais próximo de quem executou para cima, e só então o Diretor aceita: a ficha mostra "Aguardando a aprovação do chefe de …" e a etapa (por exemplo, "Etapa 1 de 2"), e o botão **Aprovar** aparece só para o chefe que está na vez.
-9. **Histórico, Combinados e Atas:** consulta. Participantes registrados podem sugerir revisão em ata publicada.
+9. **Histórico, Combinados e Atas:** consulta. Participantes registrados podem sugerir revisão em ata publicada. *Combinados*, *Reuniões e atas*, *Atualização* e *Configuração da reunião* são uma tela só para a **organização** e para a **sua equipe**: o seletor **Organização / Minha equipe** no alto troca a instância.
+10. **Ação estratégica (★):** na ficha, **Marcar como estratégica** (nas ações da sua seção; Diretor, Apoio e Administrador também marcam). Use o atalho **★ Estratégicas** em Minhas ações para listar só essas. É só uma marca: não muda semáforo, status nem prazo.
+11. **Relatório executivo (PDF):** botão **Relatório (PDF)** no cartão ou na ficha da ação; documento de 1 a 2 páginas com o cabeçalho da ata (situação, resumo, o que pede atenção, tarefas, impedimentos e últimos registros do diário).
+12. **Duplicar, modelos e colar lista:** na ficha, **Duplicar ação** (só as descrições: título, detalhe, prioridade e tarefas) e **Salvar como modelo**; em **+ Nova ação**, **Começar de um modelo** (e **Gerenciar modelos**). **Colar lista** cria uma tarefa por linha (a que começa com ✅ entra concluída; até 100). **Mover** passa uma tarefa para outra ação (não vale para tarefa com registros no diário).
+13. **Reunião da equipe:** em **Reuniões e atas**, selecione **Minha equipe** e **Iniciar reunião**: mesma estrutura da reunião do Diretor, independente dela; quem apresenta são as seções subordinadas, e a ata (cabeçalho em *Configuração da reunião*, instância equipe) é revisada e enviada por você.
 
 Se você tem um **suplente**, ele tem os mesmos poderes e responde na sua ausência. Ele vê os mesmos dados que você (inclusive a leitura das ações de todos os Centros e a Configuração, quando você tem esse acesso) e aparece no menu como **Suplente de seção**. Só não edita nem exclui as ações que você criou.
 
@@ -43,10 +47,11 @@ Em **Minhas ações** há as abas "Minhas" e "Da seção, só leitura". A ação
 - **Painel:** semáforo por unidade, em ordem de necessidade; abra uma unidade para o detalhe.
 - **Direcionar ação:** escolha "todos os Centros" ou seções específicas, informe o prazo. O sistema avisa se as seções já têm ações com o mesmo prazo. Depois, "Acrescentar seções" em "Últimas ações direcionadas" inclui outras seções com a mesma ação. Os direcionamentos que os chefes fazem às próprias subseções não aparecem nessa lista, e quem os aceita é o chefe que demandou.
 - **Ações:** lista com filtros (inclusive "demanda de entidade externa"). Na ficha de cada ação, o **Diário de progresso** mostra o andamento registrado por quem executa; o Diretor e o Apoio leem, não registram.
+- **Ação estratégica (★):** Diretor, Apoio e Administrador marcam na ficha; o filtro **Destaque** lista só as estratégicas. **Relatório executivo (PDF)** na ficha da ação.
 - **Pedidos de prazo:** aprovar ou recusar. O Apoio só decide dentro de reunião em andamento.
 - **Aceitar ou devolver** ações concluídas que o Diretor demandou.
 - **Combinados:** criar, editar e arquivar (nunca excluir).
-- **Reuniões e atas**, **Produtividade**, **Quadro de avisos** (Diretor) e **Configuração**.
+- **Reuniões e atas**, **Produtividade**, **Quadro de avisos** (Diretor), **Uso das telas** (Diretor e Administrador: contagem anônima de aberturas por tela) e **Configuração**.
 - O Diretor também gere **Estrutura** (seções) e contas de Chefe e Apoio. Conta com ações, tarefas ou qualquer outro histórico não é excluída: use Desativar. O Apoio não vê ações internas das subseções.
 
 ## Conduzindo a reunião (Modo Reunião)

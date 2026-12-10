@@ -67,7 +67,7 @@ export function rotasReunioesEquipe(app, { db, q, q1, run, agoraISO, hoje, cfg }
     const inicio = (await q1('select max(data) as d from reunioes_equipe where secao_id = ? and empresa_id = ? and id != ? and data < ?', r.secao_id, empresaAtual(), r.id, r.data))?.d || addDays(r.data, -7);
     const chefes = (await q(`select id from usuarios where perfil = 'chefe' and secao_id = ? and ativo = 1 and empresa_id = ?`, r.secao_id, empresaAtual())).map((x) => x.id);
     const [abertas, feitas, imps, pedidos] = await Promise.all([
-      q(`select a.id, a.titulo, a.prazo, a.status, a.secao_id, u.secao_id as resp_secao_id, s.sigla as secao_sigla, u.nome as responsavel_nome, substr(coalesce(a.movimentada_em, a.criada_em), 1, 10) as movimento
+      q(`select a.id, a.titulo, a.prazo, a.status, a.estrategica, a.secao_id, u.secao_id as resp_secao_id, s.sigla as secao_sigla, u.nome as responsavel_nome, substr(coalesce(a.movimentada_em, a.criada_em), 1, 10) as movimento
         from acoes a join secoes s on s.id = a.secao_id left join usuarios u on u.id = a.responsavel_id
         where a.empresa_id = ? and a.secao_id in (${marks(ids)}) and a.status != 'concluida' and a.encerrada = 0 and a.arquivada = 0
         order by a.prazo, a.id`, empresaAtual(), ...ids),
@@ -85,7 +85,7 @@ export function rotasReunioesEquipe(app, { db, q, q1, run, agoraISO, hoje, cfg }
         order by p.criado_em`, empresaAtual(), ...ids, ...chefes) : [],
     ]);
     const marcar = (a) => ({
-      id: a.id, titulo: a.titulo, prazo: a.prazo, status: a.status, secao_sigla: a.secao_sigla, responsavel_nome: a.responsavel_nome || null,
+      id: a.id, titulo: a.titulo, prazo: a.prazo, status: a.status, estrategica: !!a.estrategica, secao_sigla: a.secao_sigla, responsavel_nome: a.responsavel_nome || null,
       situacao: a.prazo < dia ? 'atrasada' : a.prazo <= ate2 ? 'vence' : a.movimento < limiteParada ? 'parada' : 'normal',
     });
     // Como o Diretor vê os Centros: a atualização enviada por cada seção para esta reunião e, passado o fechamento, quem não enviou.

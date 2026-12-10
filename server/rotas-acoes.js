@@ -1130,14 +1130,14 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     const filtro = escopo === 'secao' ? `(${v.where})` : 'd.criado_por = ?';
     const params = escopo === 'secao' ? v.params : [req.user.id];
     const lista = await q(`select d.id, d.acao_id, d.tarefa_id, coalesce(t.texto, d.tarefa_texto) as tarefa_nome, d.tipo, d.texto, d.minutos,
-        d.referencia, d.data, d.criado_em, d.criado_por as autor_id, u.nome as autor_nome, a.titulo as acao_titulo, a.secao_id, s.sigla as secao_sigla,
+        d.referencia, d.data, d.criado_em, d.criado_por as autor_id, u.nome as autor_nome, a.titulo as acao_titulo, a.estrategica, a.secao_id, s.sigla as secao_sigla,
         a.encerrada, a.arquivada, a.interna, a.compartilhada
       from acao_diario d join acoes a on a.id = d.acao_id join secoes s on s.id = a.secao_id
         left join usuarios u on u.id = d.criado_por left join acao_checklist t on t.id = d.tarefa_id
       where a.empresa_id = ? and d.data >= ? and d.data <= ? and ${filtro}
       order by d.data desc, d.id desc limit ${LIMITE_DIARIO + 1}`, empresaAtual(), de, ate, ...params);
     const truncado = lista.length > LIMITE_DIARIO;
-    return { de, ate, escopo, truncado, registros: lista.slice(0, LIMITE_DIARIO).map((d) => ({ ...d, encerrada: !!d.encerrada, arquivada: !!d.arquivada, interna: !!d.interna, compartilhada: !!d.compartilhada })) };
+    return { de, ate, escopo, truncado, registros: lista.slice(0, LIMITE_DIARIO).map((d) => ({ ...d, estrategica: !!d.estrategica, encerrada: !!d.encerrada, arquivada: !!d.arquivada, interna: !!d.interna, compartilhada: !!d.compartilhada })) };
   }));
 
   // Exclui um registro do diário (quem o fez ou quem executa a ação). Os registros que o retificavam deixam de apontá-lo; o tempo
@@ -1178,7 +1178,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
   app.get('/api/tarefas', h(async (req) => {
     const v = await visiveisAcoes(req.user);
     const lista = await q(`select c.id, c.acao_id, c.texto, c.data, c.concluido, c.responsavel_id, u.nome as responsavel_nome,
-        a.titulo as acao_titulo, a.status as acao_status, a.secao_id, s.sigla as secao_sigla, s.nome as secao_nome,
+        a.titulo as acao_titulo, a.estrategica as acao_estrategica, a.status as acao_status, a.secao_id, s.sigla as secao_sigla, s.nome as secao_nome,
         a.responsavel_id as acao_responsavel_id, a.criado_por as acao_criado_por,
         (${v.where}) as acao_visivel
       from acao_checklist c join acoes a on a.id = c.acao_id join secoes s on s.id = a.secao_id
@@ -1189,7 +1189,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     // ação) e o membro a quem a própria tarefa foi atribuída.
     const marca = (t) => !!t.acao_visivel && (req.user.perfil === 'administrador' || (req.user.perfil === 'chefe' && !!req.user.secao_id)
       || (req.user.perfil === 'membro' && (t.responsavel_id === req.user.id || t.acao_responsavel_id === req.user.id || t.acao_criado_por === req.user.id)));
-    return lista.map((t) => ({ ...checklistOut(t), acao_visivel: !!t.acao_visivel, pode_marcar: marca(t) })).sort(porDataDaTarefa);
+    return lista.map((t) => ({ ...checklistOut(t), acao_estrategica: !!t.acao_estrategica, acao_visivel: !!t.acao_visivel, pode_marcar: marca(t) })).sort(porDataDaTarefa);
   }));
 
   // Quem pode ser o responsável pela ação: chefes, membros e (na Diretoria Adjunta) Administradores da seção e subseções.
@@ -1485,7 +1485,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
   // ---------- Pedidos de novo prazo ----------
   app.get('/api/pedidos-prazo', permit('diretor', 'apoio', 'administrador'), h(async (req) => {
     const st = req.query.status === 'todos' ? null : 'pendente';
-    return await q(`select p.*, a.titulo as acao_titulo, a.secao_id, s.nome as secao_nome, s.sigla as secao_sigla, u.nome as usuario_nome
+    return await q(`select p.*, a.titulo as acao_titulo, a.estrategica, a.secao_id, s.nome as secao_nome, s.sigla as secao_sigla, u.nome as usuario_nome
               from pedidos_prazo p join acoes a on a.id = p.acao_id join secoes s on s.id = a.secao_id
               left join usuarios u on u.id = p.usuario_id
               where a.empresa_id = ? and (${req.user.perfil === 'administrador' ? '1 = 1' : 'a.interna = 0 or a.compartilhada = 1'}) ${st ? `and p.status = '${st}' and a.arquivada = 0 and a.encerrada = 0` : ''}

@@ -69,6 +69,9 @@ Se você ligou a **versão nova** (botão **Experimentar a versão nova**, no al
 4. Registre o **tempo em minutos** (ex.: 90).
 5. Em **Tarefas**, acrescente um passo ("Pedir dados ao setor X"), com data e responsável se quiser. Tarefas ajudam, mas não mudam o status.
 6. Tente **Concluída**. ⚠️ Sem tempo maior que zero, o sistema recusa: é a regra. Com o tempo registrado, conclui.
+7. Na ficha, experimente os atalhos de produtividade: **Colar lista** (uma tarefa por linha; ✅ no começo = já concluída), **Mover** uma tarefa para outra ação, **Duplicar ação** e **Salvar como modelo** (depois, **Começar de um modelo** em **+ Nova ação**).
+8. **Marcar como estratégica** põe a ★ na ação; o atalho **★ Estratégicas**, em Minhas ações, lista só essas. Não muda semáforo, status nem prazo.
+9. **Relatório (PDF)**, no cartão ou na ficha, baixa o relatório executivo da ação (1 a 2 páginas, com o cabeçalho da ata).
 
 ⚠️ Voltar uma ação para **A fazer** apaga todo o tempo registrado (o sistema mostra quanto antes de confirmar).
 
@@ -128,7 +131,7 @@ Impedimentos são histórico: não se editam nem se apagam. Para corrigir, resol
 
 1. **Minha equipe**: cadastre membros, **exclua** um cadastro feito por engano (só quem nunca deixou histórico; senão, Desativar), defina quem é Membro ou Suplente (o suplente tem os mesmos poderes seus), desative ou redefina senha.
 2. **Combinados** e **Reuniões e atas**: consulte o que foi definido. Quem participou pode sugerir revisão numa ata enviada.
-3. **Configuração da reunião** e a reunião da equipe: se você reúne sua própria equipe, o fluxo é o mesmo da reunião do Diretor (veja a Trilha D, lição D5, na instância "equipe").
+3. **Configuração da reunião** e a reunião da equipe: se você reúne sua própria equipe, o fluxo é o mesmo da reunião do Diretor (veja a Trilha D, lição D5, na instância "equipe"). O seletor **Organização / Minha equipe**, no alto de Combinados, Reuniões e atas, Atualização e Configuração da reunião, troca a instância. Na equipe, quem apresenta são as seções subordinadas (a sua não), e a ata sai com o cabeçalho que você definir.
 
 ---
 
@@ -196,7 +199,8 @@ Ações internas de subseções aparecem só como contagem.
 
 1. **Ações**: filtre por seção, situação e origem (inclusive "demanda de entidade externa"). Uma diretriz enviada a várias seções aparece agrupada.
 2. **Pedidos de prazo**: leia a justificativa e **Aprove** ou **Recuse**. O **Apoio** só decide dentro de uma reunião em andamento.
-3. Ações concluídas que você demandou esperam seu **aceite** (ou devolução com motivo). Se também forem delegadas a um membro, o chefe valida primeiro.
+3. Ações concluídas que você demandou esperam seu **aceite** (ou devolução com motivo). Se foram concluídas por alguém de uma subseção, cada chefe do caminho aprova antes, na sua vez.
+4. **Ação estratégica ★**: marque na ficha e use o filtro **Destaque → Só estratégicas**. O botão **Relatório executivo (PDF)** da ficha gera o resumo da ação.
 
 ### Lição D4: Combinados, avisos e produtividade
 
@@ -242,4 +246,9 @@ Antes: conecte o notebook à TV por HDMI.
 | A faixa amarela não some | Enviar em **Minha atualização** |
 | Esqueci a senha | Peça ao chefe (membro) ou ao Diretor/Administrador |
 | Quero compartilhar uma ação | **Copiar link da ação**, na ficha |
+| Destacar uma ação importante | **Marcar como estratégica** (★), na ficha |
+| Relatório de uma ação | **Relatório (PDF)**, no cartão ou na ficha |
+| Tenho uma lista pronta de tarefas | **Colar lista**, na ficha (✅ = concluída) |
+| Ação parecida com outra | **Duplicar ação** ou **Começar de um modelo** |
+| Reunir a minha equipe | Seletor **Minha equipe** em Reuniões e atas |
 | Não recebo avisos | Reative em **Notificações no celular**; no iPhone, só com o app instalado |

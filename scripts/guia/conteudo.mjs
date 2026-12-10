@@ -130,6 +130,16 @@ export function conteudo(dirImagens) {
   <h3>Criar uma ação</h3>
   ${passos('Em <b>Minhas ações</b>, clique em <b>+ Nova ação</b>.', 'Informe título, detalhamento, prazo e prioridade.', 'Se quiser, escolha o <b>responsável</b> entre os membros da seção e informe o esforço estimado.', 'Clique para salvar.')}
   ${fig('28-nova-acao', 'Formulário de nova ação.')}
+  <h3>Ação estratégica (★)</h3>
+  <p>A <b>estrela</b> destaca as ações que mais importam para a gestão. O chefe a marca (ou tira) na ficha da ação, pelo botão <b>Marcar como estratégica</b>, <b>nas ações da própria seção</b>; o Diretor, o Apoio e o Administrador também marcam. Todo perfil que vê a ação vê a estrela (no cartão, na ficha e nas listas), mas o Membro e a Consulta só leem. Cada mudança deixa um comentário na ação. Para listar só essas, use o atalho <b>★ Estratégicas</b>, em <i>Minhas ações</i>.</p>
+  ${aviso('A estrela é <b>só uma marca</b>: não muda o semáforo, o status, o prazo nem a validação.')}
+  <h3>Relatório executivo da ação (PDF)</h3>
+  <p>O botão <b>Relatório (PDF)</b>, no cartão da ação em <i>Minhas ações</i>, e <b>Relatório executivo (PDF)</b>, na ficha, geram um documento de 1 a 2 páginas, no mesmo papel e <b>cabeçalho da ata</b>: situação (escrita por extenso; a cor só reforça), resumo, o que pede atenção ou decisão, ficha, tarefas, impedimentos e pontos de atenção ativos e os 5 últimos registros do diário. Não leva comentários. Está disponível para o Diretor, o Apoio, o Chefe e o Administrador.</p>
+  <h3>Duplicar, modelos e colar lista</h3>
+  <ul><li><b>Duplicar ação</b> (na ficha; chefe, membro e Administrador, nas ações que executam) cria uma nova ação com o título, o detalhe, a prioridade e as tarefas da original. <b>Só as descrições andam</b>: datas, responsável, tempo, diário e comentários não são copiados.</li>
+  <li><b>Salvar como modelo</b> (chefe e Administrador) guarda esse esqueleto. Em <b>+ Nova ação</b>, <b>Começar de um modelo</b> preenche o formulário (e as tarefas podem ser ajustadas antes de criar); <b>Gerenciar modelos</b> abre a lista.</li>
+  <li><b>Colar lista</b> (na seção Tarefas da ficha) transforma um texto colado, de e-mail, WhatsApp ou anotações, em <b>uma tarefa por linha</b>, até 100 de uma vez. Marcadores e emojis saem; a linha que começa com ✅ (ou ☑, ✔) entra já <b>concluída</b>, as demais entram abertas. Datas e responsáveis não são lidos do texto.</li>
+  <li><b>Mover</b>, ao lado de cada tarefa, passa-a para outra ação. A tarefa que já tem registros no diário não se move.</li></ul>
   <p>Você ainda pode <b>redirecionar</b> a ação para a própria seção ou subseções, <b>atribuir um responsável</b> e <b>validar</b> ou <b>devolver</b> (com o motivo) o que um membro concluiu.</p>
   <h2>Direcionar às subseções</h2>
   <p>Se a sua seção tem subseções, o item <b>Direcionar ação</b> aparece no menu. Funciona como o direcionamento do Diretor, só que para as subseções: cada uma recebe a <b>sua própria ação</b>, com acompanhamento individual.</p>
@@ -152,13 +162,14 @@ export function conteudo(dirImagens) {
   ${fig('25-chefe-agenda', 'Agenda do chefe.')}
   <h2>Histórico, Combinados e Atas</h2>
   <p>O <b>Histórico</b> guarda as atualizações enviadas, da mais recente à mais antiga. Em <b>Combinados</b> e <b>Atas</b> você consulta o que foi definido nas reuniões. Participantes registrados podem <b>sugerir revisões</b> a uma ata publicada.</p>
+  <p><b>Uma tela, duas instâncias.</b> <i>Combinados</i>, <i>Reuniões e atas</i>, <i>Atualização</i> e <i>Configuração da reunião</i> são a mesma tela para a organização e para a sua equipe: um seletor <b>Organização / Minha equipe</b> no alto troca de uma para a outra (ele só aparece para quem tem as duas). Em <i>Configuração da reunião</i> você define a rotina e o cabeçalho das atas da sua equipe; sem cabeçalho próprio, vale o da seção mais próxima acima ou o da instituição. Veja <b>Reunião da equipe</b>, no capítulo da reunião.</p>
   ${fig('24-chefe-historico', 'Histórico de atualizações enviadas.')}
   ${dica('Se a sua seção tem <b>suplente</b>, ele tem os mesmos poderes e responde na sua ausência. Ele vê os mesmos dados que você (inclusive a leitura das ações de todos os Centros e a Configuração, quando você tem esse acesso) e aparece no menu como <b>Suplente de seção</b>. Só não edita nem exclui as ações que você criou.')}`),
 
   cap('membro', 'Guia do Membro da equipe', `
   <p>O membro enxerga todas as ações e tarefas da sua seção, mas <b>age apenas no que é dele</b>: ações atribuídas a ele ou criadas por ele.</p>
   <table><tr><th style="width:50%">Você pode</th><th>Você não pode</th></tr>
-  <tr><td>Mudar status, prioridade e tempo das suas ações<br>Criar, editar e marcar tarefas<br>Registrar impedimentos e comentar<br>Criar ações para si<br>Marcar como feita a tarefa que é sua em ação de outra pessoa</td><td>Atribuir, arquivar ou redirecionar ações<br>Pedir novo prazo<br>Validar ou excluir o que não criou<br>Acessar relatos, reuniões, atas, estrutura e contas<br>Receber os notificações no celular</td></tr></table>
+  <tr><td>Mudar status, prioridade e tempo das suas ações<br>Criar, editar e marcar tarefas<br>Registrar impedimentos e comentar<br>Criar ações para si<br>Duplicar ação que executa<br>Marcar como feita a tarefa que é sua em ação de outra pessoa</td><td>Atribuir, arquivar ou redirecionar ações<br>Pedir novo prazo<br>Validar ou excluir o que não criou<br>Acessar relatos, reuniões, atas, estrutura e contas<br>Receber as notificações no celular<br>Marcar a estrela de ação estratégica (só vê)</td></tr></table>
   <p>Em <b>Minhas ações</b> há duas abas: <b>Minhas</b> e <b>Da seção, só leitura</b>. A <b>Agenda</b> mostra suas tarefas e as ações que você executa (use o filtro <i>Só o que é meu</i>). Quando o chefe atribui uma ação, ela chega marcada como <b>nova</b>, mesmo que a ação seja de uma seção acima da sua.</p>
   ${aviso('Se a ação passa por validação, ao concluí-la ela aguarda o chefe. Se o chefe devolver, o motivo aparece nos comentários.')}`),
 
@@ -182,7 +193,9 @@ export function conteudo(dirImagens) {
   <p>Lista todas as ações, com filtros por seção, situação, origem, status e busca por texto. Uma diretriz enviada a várias seções aparece <b>agrupada</b>: uma linha com o total de seções, o prazo e a contagem por situação (a opção <i>Agrupar por diretriz</i> pode ser desligada). Clique no grupo para abrir as seções.</p>
   ${fig('05-acoes-agrupadas', 'Lista de ações com a diretriz agrupada.')}
   ${fig('05b-acoes-expandida', 'O grupo aberto: uma linha por seção, com o status de cada uma.')}
-  <p>Ações concluídas que você demandou aguardam o seu <b>aceite</b> (ou devolução com motivo).</p>
+  <p>Ações concluídas que você demandou aguardam o seu <b>aceite</b> (ou devolução com motivo). Quando a demanda foi concluída por alguém de uma subseção, cada chefe do caminho aprova antes, na sua vez.</p>
+  <p><b>Ação estratégica (★).</b> O Diretor, o Apoio e o Administrador marcam a estrela na ficha da ação; no filtro <b>Destaque</b>, escolha <i>★ Só estratégicas</i> para listar apenas essas. Cada mudança deixa um comentário, e a estrela não altera semáforo, status nem prazo.</p>
+  <p><b>Relatório executivo (PDF).</b> Na ficha, o botão <b>Relatório executivo (PDF)</b> gera um documento de 1 a 2 páginas com o cabeçalho da ata: situação, resumo, o que pede atenção ou decisão, tarefas, impedimentos e os últimos registros do diário (ações internas não aparecem para o Diretor).</p>
   <h2>Pedidos de novo prazo</h2>
   <p>Cada pedido mostra a ação, o prazo atual e o proposto e a justificativa. Escolha <b>Aprovar novo prazo</b> ou <b>Recusar</b>. O <i>Apoio</i> só decide dentro de uma reunião em andamento.</p>
   ${fig('06-prazos', 'Pedidos de novo prazo pendentes.')}
@@ -218,7 +231,11 @@ export function conteudo(dirImagens) {
   ${passos('Clique em <b>Encerrar reunião</b>. O sistema gera a <b>ata em rascunho</b> e marca as ações apresentadas.', 'Em <b>Reuniões e atas</b>, abra a reunião e revise o texto com a barra de formatação (negrito, itálico, listas).', 'Clique em <b>Baixar PDF</b> se quiser uma cópia (papel A4).', 'Clique em <b>Enviar ata</b> para liberar a leitura aos chefes.')}
   ${fig('08-reunioes', 'Reuniões e atas.')}
   ${dica('Depois de enviada, a ata ainda pode ser editada pela gestão. <b>Reabrir</b> a reunião só é possível enquanto a ata é rascunho. A ata não lista combinados no texto: eles ficam guardados à parte na reunião.')}
-  <p>Plano B: se a TV falhar, use a <b>Pauta impressa</b> da pauta, no Painel.</p>`),
+  <p>Plano B: se a TV falhar, use a <b>Pauta impressa</b> da pauta, no Painel.</p>
+  <h2>Reunião da equipe (chefes)</h2>
+  <p>O chefe da seção (titular ou suplente, e o chefe de cada subseção para a própria equipe) também pode reunir a sua equipe, com a <b>mesma estrutura</b> da reunião do Diretor e <b>independente</b> dela. Em <b>Reuniões e atas</b>, troque o seletor do alto para <b>Minha equipe</b>.</p>
+  ${passos('Em <b>Minha equipe</b>, clique em <b>Iniciar reunião</b>. Os participantes vêm da sua árvore (membros, suplentes e chefes das subseções); uma reunião em andamento é retomada, nunca duplicada.', 'No <b>Modo Reunião</b> (tela cheia, setas do teclado) a visão geral traz <b>uma ficha por seção subordinada</b>, em ordem de necessidade; <b>quem apresenta são as seções, não as pessoas</b>, e a sua própria seção não é apresentada. Cada ficha soma as subseções abaixo dela.', 'Marque a <b>presença</b>, registre <b>decisões</b>, <b>informes</b> e <b>novas ações</b> (criadas na sua seção e redirecionadas à subordinada) e defina a data da próxima reunião.', 'Clique em <b>Encerrar reunião</b>: a ata nasce em rascunho. Revise, <b>envie</b> e, se precisar, reabra (só em rascunho) ou exclua.')}
+  ${dica('A ata enviada da equipe é lida por quem esteve presente, pelo chefe de uma seção <b>acima</b> e pelo Administrador; o Diretor e o Apoio não a leem. Não há combinados, pedidos de prazo nem revisão da ata por sugestões na reunião da equipe: esses são da reunião do Diretor. O cabeçalho da ata da equipe se define em <b>Configuração da reunião</b> (instância Minha equipe).')}`),
 
   cap('outros', 'Consulta, Administrador e Plataforma', `
   <h2>Perfil Consulta</h2>
@@ -235,7 +252,7 @@ export function conteudo(dirImagens) {
   <tr><td>Enviei a atualização e algo mudou.</td><td>Envie novamente: cria nova versão e o histórico é mantido.</td></tr>
   <tr><td>Passou das 18h de segunda.</td><td>Ainda é possível enviar correção, mas a unidade pode ter aparecido como pendente.</td></tr>
   <tr><td>A faixa amarela não some.</td><td>Ela some quando a atualização da sua seção é enviada. Envie pela tela <i>Minha atualização</i>.</td></tr>
-  <tr><td>Não recebo os notificações no celular.</td><td>Confira se ativou em <i>Notificações no celular</i> neste aparelho, se as notificações não estão bloqueadas e, no iPhone, se abriu o Agilis pelo ícone instalado. Sair da conta desliga os avisos do aparelho.</td></tr>
+  <tr><td>Não recebo as notificações no celular.</td><td>Confira se ativou em <i>Notificações no celular</i> neste aparelho, se as notificações não estão bloqueadas e, no iPhone, se abriu o Agilis pelo ícone instalado. Sair da conta desliga os avisos do aparelho.</td></tr>
   <tr><td>Perdi o tempo registrado.</td><td>Voltar a ação para <i>A fazer</i> apaga o tempo registrado e deixa um comentário com o total excluído.</td></tr>
   <tr><td>Por que não vejo as ações de outra seção?</td><td>O chefe só vê a própria árvore. Chefes com permissão e o perfil Consulta leem as ações dos Centros, apenas em leitura.</td></tr>
   <tr><td>Como vejo as ações arquivadas?</td><td>O chefe abre <i>Minhas ações</i> e a aba <b>Arquivadas</b>; <b>Desarquivar</b> traz a ação de volta. O Diretor e o Apoio ainda não têm essa aba.</td></tr>
@@ -244,6 +261,11 @@ export function conteudo(dirImagens) {
   <tr><td>Por que apareço como "Suplente de seção"?</td><td>Porque a sua conta é a de suplente do chefe da seção: você vê os mesmos dados dele e responde na ausência dele.</td></tr>
   <tr><td>Como registro o que fiz em uma tarefa?</td><td>Na ação, use <b>+ Registrar andamento</b> (ou o <b>+ Registrar</b> da própria tarefa, na ficha) (a ação toda) ou, para uma tarefa, o <b>+ Registrar</b> da própria tarefa. O registro entra no <b>Diário de progresso</b>, com a data, a hora e o seu nome.</td></tr>
   <tr><td>Posso excluir um registro do diário?</td><td>Pode. Use <b>Excluir</b> no registro (o sistema pede confirmação) ou, se preferir manter o histórico, <b>Retificar</b>: o novo registro corrige e o anterior fica marcado como retificado.</td></tr>
+  <tr><td>Para que serve a estrela nas ações?</td><td>Marca as ações estratégicas. Diretor, Apoio, Administrador e o chefe (na própria seção) marcam; todos que veem a ação veem a estrela. Use o atalho <b>★ Estratégicas</b> ou o filtro <b>Destaque</b>. Não muda semáforo, status nem prazo.</td></tr>
+  <tr><td>Como gero o relatório de uma ação?</td><td>Clique em <b>Relatório (PDF)</b> no cartão da ação ou em <b>Relatório executivo (PDF)</b> na ficha. Disponível para Diretor, Apoio, Chefe e Administrador.</td></tr>
+  <tr><td>Tenho uma lista de tarefas pronta em um e-mail ou mensagem.</td><td>Na ficha da ação, use <b>Colar lista</b>: cada linha vira uma tarefa, e a linha que começa com ✅ entra já concluída.</td></tr>
+  <tr><td>Quero criar uma ação parecida com outra.</td><td>Use <b>Duplicar ação</b> na ficha, ou <b>Salvar como modelo</b> e, depois, <b>Começar de um modelo</b> em <b>+ Nova ação</b>. Só as descrições são copiadas.</td></tr>
+  <tr><td>Como reúno a minha própria equipe?</td><td>Em <b>Reuniões e atas</b>, troque o seletor para <b>Minha equipe</b> e clique em <b>Iniciar reunião</b>. É independente da reunião do Diretor.</td></tr>
   <tr><td>Posso excluir um combinado?</td><td>Não: apenas arquivar, para preservar o histórico das reuniões.</td></tr>
   <tr><td>Posso apagar um impedimento?</td><td>Não. Resolva-o e, se preciso, registre outro.</td></tr>
   <tr><td>Esqueci a senha.</td><td>Peça ao chefe (para membros) ou ao Diretor/Administrador para redefinir; no próximo acesso você define uma nova.</td></tr></table>

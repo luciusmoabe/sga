@@ -4,7 +4,7 @@
 // só leitura, e a ação abre na ficha (onde se registra, retifica e exclui). O estado (período, filtros) vive só em memória.
 import { get } from './api.js';
 import { est } from './estado.js';
-import { $, addDias, esc, fmtMin, on, toast, vazio } from './ui.js';
+import { $, addDias, esc, estrela, fmtMin, on, toast, vazio } from './ui.js';
 import { abrirAcao } from './acao-comum.js';
 import { TIPOS_DIARIO, agruparPorDia, ehLink, filtrarRegistros, opcoesDosRegistros, resumoParaCopiar, rotuloDoDia, rotuloTipo } from './diario.js';
 
@@ -20,7 +20,7 @@ function intervaloDe(periodo, hoje, livre) {
 const itemHTML = (r, comAutor) => `<article class="diario-item tipo-${esc(r.tipo)}">
   <header class="diario-cab">
     <span class="pilula">${esc(rotuloTipo(r.tipo))}</span>
-    <button type="button" class="btn btn-fantasma btn-mini" data-abrir="${r.acao_id}" title="Abrir a ação">${esc(r.acao_titulo)}</button>
+    <button type="button" class="btn btn-fantasma btn-mini" data-abrir="${r.acao_id}" title="Abrir a ação">${estrela(r)}${esc(r.acao_titulo)}</button>
     ${r.tarefa_nome ? `<span class="pilula diario-tarefa" title="Tarefa a que o registro se refere">Tarefa: ${esc(r.tarefa_nome)}${r.tarefa_id ? '' : ' (excluída)'}</span>` : ''}
     ${r.minutos ? `<span class="pequeno num">${fmtMin(r.minutos)}</span>` : ''}
   </header>

@@ -109,3 +109,16 @@ test('o atalho "Estratégicas" do filtro da tela mostra só as marcadas e conta 
   assert.deepEqual(aplicarFiltros(lista, { q: '', atalhos: ['estrategicas'], responsavel: '', origem: '', secao: '', prazo: '', prazoDe: '', prazoAte: '', status: '', prioridade: '' }, ctx).map((x) => x.id), [1]);
   assert.equal(contarAtalhos(lista, { q: '', atalhos: [], responsavel: '', origem: '', secao: '', prazo: '', prazoDe: '', prazoAte: '', status: '', prioridade: '' }, ctx).estrategicas, 1);
 });
+
+test('a marca viaja em todas as respostas que mostram a ação: tarefas, diário, painel e atualização', async (t) => {
+  const { call, nova } = await demo(t);
+  const id = await nova('Ação estrela em todo lugar');
+  assert.equal((await call(ANA_CPE, 'POST', `/acoes/${id}/checklist`, { texto: 'Passo um', data: '2026-12-01' })).status, 201);
+  assert.equal((await call(ANA_CPE, 'POST', `/acoes/${id}/diario`, { texto: 'Andei', tipo: 'andamento' })).status, 201);
+  assert.equal((await call(DIRETOR, 'POST', `/acoes/${id}/estrategica`, { estrategica: true })).status, 200);
+
+  const tarefas = (await call(ANA_CPE, 'GET', '/tarefas')).data.filter((x) => x.acao_id === id);
+  assert.ok(tarefas.length && tarefas.every((x) => x.acao_estrategica === true), 'tarefas');
+  const dia = (await call(ANA_CPE, 'GET', '/diario?escopo=secao')).data.registros.filter((r) => r.acao_id === id);
+  assert.ok(dia.length && dia.every((r) => r.estrategica === true), 'diário');
+});

@@ -5,7 +5,7 @@ import { todasAs } from './vocab.js';
 import { del, get, patch, post, put } from './api.js';
 import { itensDoRelato, resumoInternas } from './relato-vista.js';
 import { est, hoje } from './estado.js';
-import { $, abrirForm, addDias, br, confirmar, dataHora, diaSemana, esc, fmtMin, on, parseISO, plural, sem, STATUS, toast } from './ui.js';
+import { $, abrirForm, addDias, br, confirmar, dataHora, diaSemana, esc, estrela, fmtMin, on, parseISO, plural, sem, STATUS, toast } from './ui.js';
 import { abrirAcao, confirmarPrazoNasSecoes } from './acao-comum.js';
 import { DIAS_SEM_MOVIMENTO } from './regras.js';
 import { acompanharOrdemPresenca } from './presenca-ordem.js';
@@ -151,7 +151,7 @@ export async function viewReuniao(raiz, { id: idRota, q }) {
             <span style="color:#e6d9a0">${esc(p.justificativa)}</span>
             <span class="linha"><button class="btn btn-ok" data-a="decidir" data-p="${p.id}" data-v="1">Aprovar</button><button class="btn btn-perigo" data-a="decidir" data-p="${p.id}" data-v="0">Recusar</button></span></div>`).join('')}
           <div class="tv-caixa"><h3>Ações da seção</h3></div>
-          ${c.acoes.length ? c.acoes.map((a) => `<button type="button" class="tv-acao ${a.atrasada ? 'atrasada' : ''}" data-abrir-acao="${a.id}"><span class="linha1"><b>${esc(a.titulo)}</b><span>${STATUS[a.status]}</span></span>
+          ${c.acoes.length ? c.acoes.map((a) => `<button type="button" class="tv-acao ${a.atrasada ? 'atrasada' : ''}" data-abrir-acao="${a.id}"><span class="linha1"><b>${estrela(a)}${esc(a.titulo)}</b><span>${STATUS[a.status]}</span></span>
             <small>Prazo ${br(a.prazo)}${a.status === 'concluida' ? ` · concluída em ${dataHora(a.concluida_em)}` : ''}${a.atrasada ? ' · atrasada' : ''}</small>${S.tempo ? `<span class="tv-tempo">Tempo: ${fmtMin(a.tempo_total)}</span>` : ''}</button>`).join('')
             : '<p class="nada">Nenhuma ação aberta.</p>'}
           ${decs.length ? `<div class="tv-caixa"><h3>Decisões desta seção</h3></div><div class="tv-decisoes">${decs.map((d) => `<div class="tv-decisao">

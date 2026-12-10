@@ -145,6 +145,7 @@ export function montarRelatorioAcao(a, opcoes = {}) {
   if (a.iniciada_em) ficha.splice(8, 0, ['Iniciada em', dataBR(a.iniciada_em)]);
   if (a.concluida_em) ficha.splice(a.iniciada_em ? 9 : 8, 0, ['Concluída em', dataBR(a.concluida_em)]);
   const etapa = etapaDeValidacao(a, termos);
+  if (a.estrategica) ficha.push(['Destaque', 'Ação estratégica']);
   if (etapa) ficha.push(['Aguardando', etapa]);
   else if (a.validada_chefe && a.status === 'concluida') ficha.push(['Validação', `Validada pelo chefe${a.validada_chefe_por_nome ? ` (${a.validada_chefe_por_nome})` : ''}`]);
 
