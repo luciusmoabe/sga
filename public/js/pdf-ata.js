@@ -102,7 +102,7 @@ function escreverParagrafo(doc, segmentos, x, y, larguraDisponivel, limiteInferi
 
 /** Monta e baixa o PDF da ata (`ataTexto`, na mesma marcação leve usada na tela). `dataReuniao` (ISO)
  *  é opcional e só aparece no rodapé e no nome do arquivo. */
-export async function baixarPdfAta(ataTexto, { dataReuniao, cabecalho = {} } = {}) {
+async function montarPdfAta(ataTexto, { dataReuniao, cabecalho = {} } = {}) {
   const jsPDF = await carregarJsPDF();
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const larguraPagina = doc.internal.pageSize.getWidth();
@@ -150,5 +150,18 @@ export async function baixarPdfAta(ataTexto, { dataReuniao, cabecalho = {} } = {
     doc.text(`Página ${i} de ${total}`, larguraPagina - MARGEM, alturaPagina - MARGEM + 6, { align: 'right' });
   }
 
-  doc.save(dataReuniao ? `ata-${dataReuniao}.pdf` : 'ata.pdf');
+  return { doc, nome: dataReuniao ? `ata-${dataReuniao}.pdf` : 'ata.pdf' };
+}
+
+export async function baixarPdfAta(ataTexto, opcoes = {}) {
+  const { doc, nome } = await montarPdfAta(ataTexto, opcoes);
+  doc.save(nome);
+}
+
+/** Abre o PDF da ata em outra aba, sem baixar. `janela` é uma aba aberta no clique (window.open('', '_blank')), para o navegador não
+ *  bloquear; sem ela (ou se o navegador a negou), baixa o arquivo. */
+export async function abrirPdfAta(ataTexto, opcoes = {}, janela = null) {
+  const { doc, nome } = await montarPdfAta(ataTexto, opcoes);
+  if (janela && !janela.closed) janela.location.href = doc.output('bloburl');
+  else doc.save(nome);
 }

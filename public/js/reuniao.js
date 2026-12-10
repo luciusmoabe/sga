@@ -6,6 +6,7 @@ import { del, get, patch, post, put } from './api.js';
 import { itensDoRelato, resumoInternas } from './relato-vista.js';
 import { est, hoje } from './estado.js';
 import { $, abrirForm, addDias, br, confirmar, dataHora, diaSemana, esc, estrela, fmtMin, on, parseISO, plural, sem, STATUS, toast } from './ui.js';
+import { barraDoTopo, rodape, abrirAtasAnteriores } from './reuniao-barra.js';
 import { abrirAcao, confirmarPrazoNasSecoes } from './acao-comum.js';
 import { DIAS_SEM_MOVIMENTO } from './regras.js';
 import { acompanharOrdemPresenca } from './presenca-ordem.js';
@@ -80,7 +81,8 @@ export async function viewReuniao(raiz, { id: idRota, q }) {
         <button class="btn btn-fantasma" data-a="visao" title="Visão geral">Visão geral</button>
         ${S.cartoes.map((c, i) => `<button class="tv-passo cor-${c.cor} ${S.passo === 'secao' && S.idx === i ? 'atual' : ''}" data-a="secao" data-i="${i}" aria-label="${esc(c.secao.sigla || c.secao.nome)}: ${c.cor}" title="${esc(c.secao.nome)}"></button>`).join('')}
       </div>
-      <div class="linha"><button class="btn btn-sec" data-a="participantes">Presença (${S.reuniao.participantes.length})</button><button class="btn btn-sec" data-a="informacao">Registrar informe</button><button class="btn btn-fantasma" data-a="sair">Sair sem encerrar</button><button class="btn btn-sec" data-a="encerrar">Encerrar reunião</button></div>${registros()}</header>`;
+      ${barraDoTopo({ presencaAcao: 'participantes', presentes: S.reuniao.participantes.length })}
+      ${registros()}</header>`;
 
   const registros = () => `${S.reuniao.data !== S.reuniao.semana ? `<div class="tv-caixa suave">Referência semanal: ${br(S.reuniao.semana)} · realizada em ${br(S.reuniao.data)}</div>` : ''}
     ${S.reuniao.informacoes.length ? `<details class="tv-cartao tv-informacoes"><summary>Informes (${S.reuniao.informacoes.length})</summary>
@@ -94,7 +96,7 @@ export async function viewReuniao(raiz, { id: idRota, q }) {
     return `<div class="tv-palco"><div class="tv-centrado"><div class="suave">Reunião de ${diaSemana(S.reuniao.data)}, ${br(S.reuniao.data)}, às 10h</div>
       <h2>Combinados da reunião</h2>
       ${c.length ? `<ol class="tv-combinados">${c.map((x) => `<li>${esc(x.texto)}</li>`).join('')}</ol>` : '<p class="nada">Nenhum combinado ativo.</p>'}</div></div>
-      <footer class="tv-rodape"><span class="tv-dica">Tecla → para começar</span><button class="btn btn-primario" data-a="visao">Iniciar reunião →</button></footer>`;
+      ${rodape('<span class="tv-dica">Tecla → para começar</span>', '<button class="btn btn-primario" data-a="visao">Iniciar reunião →</button>')}`;
   };
 
   const resumoSecao = (c) => {
@@ -119,8 +121,8 @@ export async function viewReuniao(raiz, { id: idRota, q }) {
       ${verdes.length ? `<div class="tv-cartao"><div class="tv-verdes"><span>${sem('verde')} <b>No verde: apresentação oral é opcional.</b></span>
         ${verdes.map(({ c, i }) => `<button class="btn btn-sec" data-a="secao" data-i="${i}">${esc(c.secao.sigla || c.secao.nome)}</button>`).join('')}</div></div>` : ''}
       ${S.reuniao.decisoes.length ? `<div class="tv-decisoes">${S.reuniao.decisoes.map((d) => `<div><b>${esc(d.secao_sigla || 'Geral')}</b> · ${esc(d.texto)}</div>`).join('')}</div>` : ''}</div>
-      <footer class="tv-rodape"><div class="linha"><button class="btn btn-sec" data-a="combinados">Ver combinados</button><button class="btn btn-sec" data-a="acao-nova">Nova ação</button><button class="btn btn-sec" data-a="decisao-geral">Decisão geral</button></div>
-        <button class="btn btn-primario" data-a="secao" data-i="0" ${S.cartoes.length ? '' : 'disabled'}>Começar pelas seções →</button></footer>`;
+      ${rodape('<button class="btn btn-sec" data-a="decisao-geral">Registrar decisão geral</button><button class="btn btn-sec" data-a="acao-nova">Nova ação</button>',
+        `<button class="btn btn-primario" data-a="secao" data-i="0" ${S.cartoes.length ? '' : 'disabled'}>Começar pelas seções →</button>`)}`;
   };
 
   const secao = () => {
@@ -160,10 +162,8 @@ export async function viewReuniao(raiz, { id: idRota, q }) {
           </div>`).join('')}</div>` : ''}
         </div>
       </div></div>
-      <footer class="tv-rodape"><div class="linha"><button class="btn btn-sec" data-a="ant" ${S.idx === 0 ? 'disabled' : ''}>← Anterior</button>
-        <button class="btn btn-sec" data-a="decisao">Registrar decisão</button><button class="btn btn-sec" data-a="acao-nova">Nova ação</button></div>
-        <div class="linha"><button class="btn btn-fantasma" data-a="tempo" aria-pressed="${S.tempo}">${S.tempo ? 'Ocultar tempo' : 'Exibir tempo (aparece na TV)'}</button>
-        ${S.idx < S.cartoes.length - 1 ? '<button class="btn btn-primario" data-a="prox">Próxima →</button>' : '<button class="btn btn-primario" data-a="encerrar">Encerrar reunião</button>'}</div></footer>`;
+      ${rodape('<button class="btn btn-sec" data-a="decisao">Registrar decisão</button><button class="btn btn-sec" data-a="acao-nova">Nova ação</button>',
+        `<button class="btn btn-fantasma" data-a="tempo" aria-pressed="${S.tempo}">${S.tempo ? 'Ocultar tempo' : 'Exibir tempo (aparece na TV)'}</button><button class="btn btn-sec" data-a="ant" ${S.idx === 0 ? 'disabled' : ''}>← Anterior</button>${S.idx < S.cartoes.length - 1 ? '<button class="btn btn-primario" data-a="prox">Próxima →</button>' : '<button class="btn btn-primario" data-a="encerrar">Encerrar reunião</button>'}`)}`;
   };
 
   const desenhar = () => {
@@ -289,6 +289,7 @@ export async function viewReuniao(raiz, { id: idRota, q }) {
       else if (a === 'participantes') await formParticipantes();
       else if (a === 'decisao') formDecisao(false);
       else if (a === 'decisao-geral') formDecisao(true);
+      else if (a === 'atas') await abrirAtasAnteriores({ atualId: S.id, buscarLista: () => get('/reunioes'), buscarAta: (rid) => get(`/reunioes/${rid}`) });
       else if (a === 'sair') location.hash = '#/painel';
       else if (a === 'decidir') {
         await post(`/pedidos-prazo/${el.dataset.p}/decidir`, { aprovar: el.dataset.v === '1', reuniao_id: S.id });
