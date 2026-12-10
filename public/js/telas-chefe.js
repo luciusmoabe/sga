@@ -16,7 +16,7 @@ import { radarHTML } from './gestao.js';
 import { novaInterfaceLigada, temNovaInterface } from './nova-interface.js';
 import { ATALHOS, FACETAS, FILTRO_VAZIO, ORDENS, ROTULO_FACETA, aplicarFiltros, contarAtalhos, contarAtivos, opcoesDe, ordenar } from './filtro-acoes.js';
 import { dataNoFuso, diasEntre, instante } from './datas.js';
-import { quadroHTML } from './quadro-acoes.js';
+import { quadroHTML, reposicionar, destinosDe } from './quadro-acoes.js';
 import { relatoHTML } from './telas-diretor.js';
 
 const semSecao = (raiz) => {
@@ -333,6 +333,10 @@ export async function minhasAcoes(raiz) {
   const CHAVE_OCULTAR = 'agilis:ocultar-concluidas';
   // Visão da lista: cartões ou quadro (kanban, uma coluna por status). A última escolha fica neste navegador.
   const CHAVE_VISAO = 'agilis:visao-acoes';
+  // Ordem dos cartões dentro de cada coluna do quadro, escolhida à mão: { status: [ids] }, só neste navegador.
+  const CHAVE_ORDEM_QUADRO = 'agilis:ordem-quadro';
+  let ordemQuadro = (() => { try { const o = JSON.parse(localStorage.getItem(CHAVE_ORDEM_QUADRO) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
+  const guardarOrdemQuadro = (status, ids) => { ordemQuadro = { ...ordemQuadro, [status]: ids }; try { localStorage.setItem(CHAVE_ORDEM_QUADRO, JSON.stringify(ordemQuadro)); } catch { /* segue sem lembrar */ } };
   let visao = (() => { try { return localStorage.getItem(CHAVE_VISAO) === 'quadro' ? 'quadro' : 'lista'; } catch { return 'lista'; } })();
   let ocultarConcl = (() => { try { return localStorage.getItem(CHAVE_OCULTAR) === '1'; } catch { return false; } })();
   const ctxFiltro = {
@@ -414,7 +418,7 @@ export async function minhasAcoes(raiz) {
       ${chips.length ? `<div class="ma-atalhos" role="group" aria-label="Atalhos de atenção (mostra as ações que tenham qualquer um dos marcados)"><span class="ma-atalhos-rotulo">Atenção</span>${chips.map((t) =>
         `<button type="button" class="ma-chip" data-atalho="${t.id}" aria-pressed="${filtro.atalhos.includes(t.id)}">${t.rotulo} <b class="num">${contagens[t.id]}</b></button>`).join('')}</div>` : ''}
       ${filtrando() ? `<p class="ma-resultado suave pequeno" role="status">Mostrando <b>${lista.length}</b> de ${brutaDaAba.length}. <button type="button" class="btn btn-fantasma btn-mini" data-limpar>Limpar filtros</button></p>` : ''}
-      ${visao === 'quadro' && aba !== 'arquivadas' ? (lista.length ? quadroHTML(lista, { esc, br, estrela, selos: selosDaAcao, rotuloStatus: STATUS }, { ocultarConcluidas: ocultarConcl && aba === 'ativas' }) : `<div class="cartao">${filtrando() && brutaDaAba.length ? vazio('Nenhuma ação com esses filtros', 'Tente outra busca ou limpe os filtros.') : vazio('Nenhuma ação nesta aba', 'Quando houver, as ações aparecem aqui.')}</div>`) : lista.length ? lista.map((a) => `<article class="cartao acao${a.atrasada ? ' atrasada' : ''}" data-id="${a.id}">
+      ${visao === 'quadro' && aba !== 'arquivadas' ? (lista.length ? quadroHTML(lista, { esc, br, estrela, selos: selosDaAcao, rotuloStatus: STATUS }, { ocultarConcluidas: ocultarConcl && aba === 'ativas', ordem: ordemQuadro }) : `<div class="cartao">${filtrando() && brutaDaAba.length ? vazio('Nenhuma ação com esses filtros', 'Tente outra busca ou limpe os filtros.') : vazio('Nenhuma ação nesta aba', 'Quando houver, as ações aparecem aqui.')}</div>`) : lista.length ? lista.map((a) => `<article class="cartao acao${a.atrasada ? ' atrasada' : ''}" data-id="${a.id}">
         <header class="acao-topo">
           <div>
             <h3>${estrela(a)}${esc(a.titulo)}</h3>
@@ -560,22 +564,23 @@ export async function minhasAcoes(raiz) {
 
   on(raiz, 'click', '#btn-nova-acao', () => abrirNovaAcaoDaSecao(() => recarregar().catch(erro)));
 
-  // Muda o status pelas mesmas regras do cartão, venha o pedido dos botões, do "Mover para" ou do arrastar do quadro.
-  const mudarStatus = async (a, novo, foco) => {
-    if (a.status === novo) return;
-    if (!(TRANSICOES[a.status] || []).includes(novo)) { toast(`Uma ação "${STATUS[a.status]}" não vai direto para "${STATUS[novo]}".`, 'erro'); return; }
+  // Muda o status pelas mesmas regras do cartão, venha o pedido dos botões ou do quadro. Devolve true se mudou; `aoMudar` roda antes de recarregar.
+  const mudarStatus = async (a, novo, foco, aoMudar) => {
+    if (a.status === novo) return false;
+    if (!(TRANSICOES[a.status] || []).includes(novo)) { toast(`Uma ação "${STATUS[a.status]}" não vai direto para "${STATUS[novo]}".`, 'erro'); return false; }
     if (novo === 'a_fazer' && a.tempo_total > 0) {
       const ok = await confirmar({
         titulo: 'Voltar para "a fazer"',
         texto: `O tempo já registrado nesta ação (<b>${fmtMin(a.tempo_total)}</b>) será excluído, porque a ação recomeça do zero.`,
         rotulo: 'Voltar e excluir o tempo', perigo: true,
       });
-      if (!ok) return;
+      if (!ok) return false;
     }
-    try { await patch(`/acoes/${a.id}`, { status: novo }); toast(`Status: ${STATUS[novo]}.`); await recarregar(); }
+    try { await patch(`/acoes/${a.id}`, { status: novo }); toast(`Status: ${STATUS[novo]}.`); aoMudar?.(); await recarregar(); return true; }
     catch (e) {
       erro(e);
       if (e.status === 422) { if (foco) $('[data-min]', foco)?.focus(); else abrirAcao(a.id, recarregar).catch(erro); } // concluir pede tempo: no quadro, abre a ficha
+      return false;
     }
   };
   on(raiz, 'click', '[data-status]', (el) => {
@@ -588,20 +593,62 @@ export async function minhasAcoes(raiz) {
     renderizar();
   });
   on(raiz, 'click', '[data-abrir-quadro]', (el) => abrirAcao(acaoDe(el).id, recarregar).catch(erro));
-  on(raiz, 'change', '[data-mover]', (el) => { const novo = el.value; el.value = ''; if (novo) return mudarStatus(acaoDe(el), novo, null); });
-  // Arrastar um cartão para outra coluna (computador); no celular e no teclado vale o "Mover para…".
+  // Quadro: arrastar um cartão. Dentro da coluna muda a ordem; para outra coluna muda o status (e o cartão fica onde foi solto).
+  const idsDaColuna = (col) => [...col.querySelectorAll('.quadro-cartao')].map((c) => Number(c.dataset.id));
+  const cartaoDe = (id) => [...abertasT, ...conclT].find((x) => x.id === id);
+  // Onde soltar: antes do cartão sobre o qual está o ponteiro (metade de cima) ou depois dele (metade de baixo).
+  const antesDeNoPonto = (col, ev, id) => {
+    const c = ev.target.closest?.('.quadro-cartao');
+    if (!c || Number(c.dataset.id) === id) return null;
+    const r = c.getBoundingClientRect();
+    if (ev.clientY < r.top + r.height / 2) return Number(c.dataset.id);
+    return Number(c.nextElementSibling?.dataset.id) || null;
+  };
+  // Põe a ação `id` na coluna `status` antes de `antesDe`: muda o status se preciso e guarda a ordem.
+  const colocarNoQuadro = async (id, status, antesDe, ids) => {
+    const a = cartaoDe(id); if (!a) return;
+    const nova = reposicionar(ids, id, antesDe);
+    if (a.status === status) { guardarOrdemQuadro(status, nova); return renderizar(); }
+    if (!destinosDe(a).includes(status)) { toast(destinosDe(a).length ? `Uma ação "${STATUS[a.status]}" não vai direto para "${STATUS[status]}".` : 'Só quem executa a ação muda o status dela.', 'erro'); return; }
+    await mudarStatus(a, status, null, () => guardarOrdemQuadro(status, nova));
+  };
   raiz.addEventListener('dragstart', (ev) => {
     const c = ev.target.closest?.('.quadro-cartao'); if (!c) return;
     ev.dataTransfer.setData('text/plain', c.dataset.id); ev.dataTransfer.effectAllowed = 'move'; c.classList.add('arrastando');
   });
-  raiz.addEventListener('dragend', (ev) => { ev.target.closest?.('.quadro-cartao')?.classList.remove('arrastando'); raiz.querySelectorAll('.quadro-coluna.alvo').forEach((x) => x.classList.remove('alvo')); });
-  raiz.addEventListener('dragover', (ev) => { const col = ev.target.closest?.('.quadro-coluna'); if (col) { ev.preventDefault(); col.classList.add('alvo'); } });
-  raiz.addEventListener('dragleave', (ev) => { const col = ev.target.closest?.('.quadro-coluna'); if (col && !col.contains(ev.relatedTarget)) col.classList.remove('alvo'); });
+  const limparArraste = () => raiz.querySelectorAll('.quadro-coluna.alvo, .quadro-cartao.solta-antes, .quadro-cartao.solta-depois, .quadro-itens.solta-fim').forEach((x) => x.classList.remove('alvo', 'solta-antes', 'solta-depois', 'solta-fim'));
+  raiz.addEventListener('dragend', (ev) => { ev.target.closest?.('.quadro-cartao')?.classList.remove('arrastando'); limparArraste(); });
+  raiz.addEventListener('dragover', (ev) => {
+    const col = ev.target.closest?.('.quadro-coluna'); if (!col) return;
+    ev.preventDefault(); limparArraste(); col.classList.add('alvo');
+    const arrastado = raiz.querySelector('.quadro-cartao.arrastando'); const id = Number(arrastado?.dataset.id);
+    const c = ev.target.closest?.('.quadro-cartao');
+    if (c && Number(c.dataset.id) !== id) { const r = c.getBoundingClientRect(); c.classList.add(ev.clientY < r.top + r.height / 2 ? 'solta-antes' : 'solta-depois'); }
+    else if (!c) col.querySelector('.quadro-itens')?.classList.add('solta-fim');
+  });
+  raiz.addEventListener('dragleave', (ev) => { const col = ev.target.closest?.('.quadro-coluna'); if (col && !col.contains(ev.relatedTarget)) limparArraste(); });
   raiz.addEventListener('drop', (ev) => {
     const col = ev.target.closest?.('.quadro-coluna'); if (!col) return;
-    ev.preventDefault(); col.classList.remove('alvo');
-    const a = [...abertasT, ...conclT].find((x) => x.id === Number(ev.dataTransfer.getData('text/plain')));
-    if (a) mudarStatus(a, col.dataset.coluna, null);
+    ev.preventDefault(); limparArraste();
+    const id = Number(ev.dataTransfer.getData('text/plain'));
+    colocarNoQuadro(id, col.dataset.coluna, antesDeNoPonto(col, ev, id), idsDaColuna(col));
+  });
+  // Teclado: Alt + ↑/↓ muda a ordem na coluna; Alt + ←/→ passa a ação para a coluna vizinha (as regras de status valem).
+  on(raiz, 'keydown', '[data-abrir-quadro]', async (el, ev) => {
+    if (!ev.altKey || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) return;
+    ev.preventDefault();
+    const cartao = el.closest('.quadro-cartao'), col = el.closest('.quadro-coluna'), id = Number(cartao.dataset.id);
+    const ids = idsDaColuna(col); const i = ids.indexOf(id);
+    let status = col.dataset.coluna, nova = ids, antesDe = null;
+    if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+      const j = i + (ev.key === 'ArrowUp' ? -1 : 1); if (j < 0 || j >= ids.length) return;
+      antesDe = ids.filter((x) => x !== id)[j] ?? null; // a posição j da lista sem o cartão: antes de quem hoje ocupa o lugar de destino
+    } else {
+      const cols = [...raiz.querySelectorAll('.quadro-coluna')]; const k = cols.indexOf(col) + (ev.key === 'ArrowLeft' ? -1 : 1);
+      if (!cols[k]) return; status = cols[k].dataset.coluna; nova = idsDaColuna(cols[k]);
+    }
+    await colocarNoQuadro(id, status, antesDe, nova);
+    raiz.querySelector(`.quadro-cartao[data-id="${id}"] [data-abrir-quadro]`)?.focus();
   });
 
   on(raiz, 'click', '[data-tempo]', async (el) => {

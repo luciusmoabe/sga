@@ -1,10 +1,23 @@
-// Minhas ações em quadro (kanban): alternar a visão, lembrar a escolha, mover pelo "Mover para…" e respeitar as regras do status.
+// Minhas ações em quadro (kanban): alternar a visão, lembrar a escolha, arrastar (de coluna e de posição) e respeitar as regras do status.
 import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHEFE_COF, subir } from './ajuda.js';
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+// Simula o arrastar do HTML5: solta o cartão `id` sobre o cartão `sobre` (metade de cima ou de baixo) ou, sem `sobre`, no fim da coluna.
+const arrastar = (p, id, status, sobre = null, metade = 'cima') => p.evaluate((i, st, so, m) => {
+  const dt = new DataTransfer();
+  const origem = document.querySelector(`.quadro-cartao[data-id="${i}"]`);
+  const col = document.querySelector(`[data-coluna="${st}"]`);
+  const alvo = so ? document.querySelector(`.quadro-cartao[data-id="${so}"]`) : col.querySelector('.quadro-itens');
+  const r = alvo.getBoundingClientRect(); const y = m === 'cima' ? r.top + 2 : r.bottom - 2;
+  origem.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+  alvo.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: y }));
+  alvo.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: y }));
+  origem.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
+}, id, status, sobre, metade);
+const ids = (p, s) => p.$$eval(`[data-coluna="${s}"] .quadro-cartao`, (cs) => cs.map((c) => Number(c.dataset.id)));
 const coluna = (p, s) => p.$$eval(`[data-coluna="${s}"] .quadro-cartao h4`, (hs) => hs.map((h) => h.textContent.trim()));
 
 test('Minhas ações: quadro por status, lembrado, com mover e a regra do tempo para concluir', async (t) => {
@@ -27,13 +40,33 @@ test('Minhas ações: quadro por status, lembrado, com mover e a regra do tempo 
   await p.reload({ waitUntil: 'networkidle0' }); // lembra a escolha
   await p.waitForSelector('.quadro');
 
-  // "Mover para" em andamento: o cartão muda de coluna.
-  await p.select(`.quadro-cartao[data-id="${id}"] [data-mover]`, 'em_andamento');
+  // Ordenar dentro da coluna: arrastar o último cartão para antes do primeiro; a ordem fica lembrada depois de recarregar.
+  const id2 = (await app.api(CHEFE_COF, 'POST', '/acoes', { titulo: 'Segundo cartão', detalhe: 'x', prazo: '2026-12-31', prioridade: 'media' })).dados.id;
+  await p.reload({ waitUntil: 'networkidle0' });
+  await p.waitForSelector('.quadro');
+  const antes = await ids(p, 'a_fazer');
+  assert.ok(antes.includes(id) && antes.includes(id2));
+  const ultimo = antes[antes.length - 1], primeiro = antes[0];
+  await arrastar(p, ultimo, 'a_fazer', primeiro, 'cima');
+  await p.waitForFunction((x) => document.querySelector('[data-coluna="a_fazer"] .quadro-cartao')?.dataset.id === x, { timeout: 5000 }, String(ultimo));
+  assert.equal((await ids(p, 'a_fazer'))[0], ultimo);
+  assert.equal((await app.api(CHEFE_COF, 'GET', `/acoes/${ultimo}`)).dados.status, 'a_fazer', 'ordenar não muda o status');
+  await p.reload({ waitUntil: 'networkidle0' });
+  await p.waitForSelector('.quadro');
+  assert.equal((await ids(p, 'a_fazer'))[0], ultimo, 'a ordem fica lembrada');
+  // Teclado: Alt + seta para baixo desce o cartão uma posição.
+  await p.focus(`.quadro-cartao[data-id="${ultimo}"] [data-abrir-quadro]`);
+  await p.keyboard.down('Alt'); await p.keyboard.press('ArrowDown'); await p.keyboard.up('Alt');
+  await p.waitForFunction((x) => document.querySelector('[data-coluna="a_fazer"] .quadro-cartao')?.dataset.id !== x, { timeout: 5000 }, String(ultimo));
+  assert.equal((await ids(p, 'a_fazer'))[1], ultimo);
+
+  // Arrastar para outra coluna: o cartão vira "em andamento".
+  await arrastar(p, id, 'em_andamento');
   await p.waitForFunction((x) => document.querySelector(`[data-coluna="em_andamento"] [data-id="${x}"]`), { timeout: 8000 }, String(id));
   assert.equal((await app.api(CHEFE_COF, 'GET', `/acoes/${id}`)).dados.status, 'em_andamento');
 
   // Concluir sem tempo: o servidor recusa (422), a ação não muda e a ficha abre para registrar o tempo.
-  await p.select(`.quadro-cartao[data-id="${id}"] [data-mover]`, 'concluida');
+  await arrastar(p, id, 'concluida');
   await p.waitForSelector('dialog[open]', { timeout: 8000 });
   assert.equal((await app.api(CHEFE_COF, 'GET', `/acoes/${id}`)).dados.status, 'em_andamento');
   await p.keyboard.press('Escape');

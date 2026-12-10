@@ -209,9 +209,11 @@ button { cursor: pointer; border: 0; }
 .quadro-cartao h4 { margin: 0 0 4px; font-size: 0.95rem; }
 .quadro-titulo-acao { all: unset; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .quadro-titulo-acao:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
-.quadro-mover select { width: 100%; margin-top: 8px; min-height: 36px; }
+.quadro-cartao.solta-antes { box-shadow: 0 -3px 0 var(--ink-2); }
+.quadro-cartao.solta-depois { box-shadow: 0 3px 0 var(--ink-2); }
+.quadro-itens.solta-fim { padding-bottom: 14px; box-shadow: inset 0 -3px 0 var(--ink-2); }
 .quadro-vazio { margin: 4px 0; }
-@media (max-width: 760px) { .quadro { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 82%; scroll-snap-type: x mandatory; } .quadro-coluna { scroll-snap-align: start; } .quadro-mover select { min-height: 44px; font-size: 16px; } }
+@media (max-width: 760px) { .quadro { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 82%; scroll-snap-type: x mandatory; } .quadro-coluna { scroll-snap-align: start; } }
 .trilho-alternar { display: flex; justify-content: flex-end; margin: 0 0 4px; }
 .trilho {
   background: var(--card);
