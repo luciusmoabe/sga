@@ -207,6 +207,10 @@ button { cursor: pointer; border: 0; }
 .quadro-cartao.atrasada { border-left: 4px solid var(--vermelho); }
 .quadro-cartao.arrastando { opacity: 0.5; }
 .quadro-cartao h4 { margin: 0 0 4px; font-size: 0.95rem; }
+/* Selos longos (nome do responsável) quebram em duas linhas em vez de passar da borda do cartão. */
+.quadro-coluna, .quadro-itens, .quadro-cartao { min-width: 0; }
+.quadro-cartao .acao-selos { max-width: 100%; }
+.quadro-cartao .pilula { max-width: 100%; white-space: normal; overflow-wrap: anywhere; border-radius: 14px; line-height: 1.25; padding-top: 3px; padding-bottom: 3px; }
 .quadro-titulo-acao { all: unset; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .quadro-titulo-acao:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 .quadro-cartao.solta-antes { box-shadow: 0 -3px 0 var(--ink-2); }
