@@ -28,7 +28,8 @@ const MEMBRO = [
   ['DELETE', /^\/acoes\/\d+$/],
   ['POST', /^\/acoes\/\d+\/(tempo|comentarios|vista|checklist|impedimentos|impedimentos\/\d+\/resolver|pontos-atencao|diario|duplicar)$/],
   ['POST', /^\/acoes\/\d+\/checklist\/(\d+\/mover|lote)$/], // duplicar e mover tarefa: só no que ele executa (a rota confere)
-  ['GET', /^\/(modelos-acao|acoes\/\d+\/destinos-de-tarefa)$/], // usa os modelos da seção; quem grava modelo é o chefe
+  ['GET', /^\/(modelos-acao|acoes\/\d+\/destinos-de-tarefa)$/], // usa os modelos da seção e os seus
+  ['POST', /^\/modelos-acao$/], ['PUT', /^\/modelos-acao\/\d+$/], ['DELETE', /^\/modelos-acao\/\d+$/], // só os pessoais: a rota confere
   ['PATCH', /^\/acoes\/\d+\/(checklist|pontos-atencao)\/\d+$/],
   ['DELETE', /^\/acoes\/\d+\/(checklist|diario|comentarios)\/\d+$/],
   ['POST', /^\/uso$/], // a contagem anônima de aberturas de tela
