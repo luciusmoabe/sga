@@ -6,8 +6,6 @@ import { est } from './estado.js';
 import { abrirForm, addDias, br, esc, on, toast } from './ui.js';
 import { LIMITE_LOTE, tarefasDaLista } from './lista-tarefas.js';
 
-const PODE_GERIR = ['chefe', 'administrador'];
-
 /** Tarefas escritas numa caixa de texto, uma por linha: tira o espaço das pontas, as linhas vazias e as repetidas. */
 export function tarefasDoTexto(texto) {
   const vistas = new Set();
@@ -23,12 +21,19 @@ const prioridadeHTML = (valor) => ['alta', 'media', 'baixa'].map((p) => `<option
 /** Os modelos que a pessoa pode usar (os da sua seção e das seções acima). Lista vazia se a busca falhar: o formulário segue sem modelo. */
 export const carregarModelos = () => get('/modelos-acao').catch(() => []);
 
+/** Quem pode criar modelos da seção (os outros só têm os pessoais). */
+const criaDaSecao = () => ['chefe', 'administrador'].includes(est.user.perfil);
+
 /** Formulário de um modelo, novo ou em edição. `modelo` traz os campos de partida (também ao salvar uma ação como modelo). */
 export function abrirFormModelo({ modelo = {}, secaoId = null, aoSalvar }) {
   const editando = !!modelo.id;
+  const escolheEscopo = !editando && criaDaSecao(); // o modelo existente não troca de dono; o membro só cria pessoal
   abrirForm({
     titulo: editando ? 'Editar modelo de ação' : 'Novo modelo de ação',
     corpo: `
+      ${escolheEscopo ? `<fieldset class="campo" style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:6px">Quem pode usar</legend>
+        <div class="escolha"><label><input type="radio" name="escopo" value="secao" checked> A minha seção (a equipe e as subseções usam)</label></div>
+        <div class="escolha"><label><input type="radio" name="escopo" value="pessoal"> Só eu (um modelo pessoal)</label></div></fieldset>` : editando ? `<p class="suave pequeno">${modelo.pessoal ? 'Modelo pessoal: só você o vê e usa.' : 'Modelo da seção.'}</p>` : '<p class="suave pequeno">Modelo pessoal: só você o vê e usa.</p>'}
       <div class="campo"><label for="mo-nome">Nome do modelo</label><input id="mo-nome" name="nome" required maxlength="80" value="${esc(modelo.nome || '')}" placeholder="Ex.: Processo de licitação"><div class="dica">É o nome que aparece na lista ao criar uma ação.</div></div>
       <div class="campo"><label for="mo-titulo">Título da ação</label><input id="mo-titulo" name="titulo" required maxlength="140" value="${esc(modelo.titulo || '')}"></div>
       <div class="campo"><label for="mo-detalhe">Detalhamento (opcional)</label><textarea id="mo-detalhe" name="detalhe">${esc(modelo.detalhe || '')}</textarea></div>
@@ -39,28 +44,28 @@ export function abrirFormModelo({ modelo = {}, secaoId = null, aoSalvar }) {
     aoEnviar: async (d) => {
       const corpo = { nome: d.nome, titulo: d.titulo, detalhe: d.detalhe, prioridade: d.prioridade, tarefas: tarefasDoTexto(d.tarefas) };
       if (editando) await put(`/modelos-acao/${modelo.id}`, corpo);
-      else await post('/modelos-acao', { ...corpo, ...(secaoId ? { secao_id: secaoId } : {}) });
+      else await post('/modelos-acao', { ...corpo, escopo: escolheEscopo ? d.escopo : 'pessoal', ...(secaoId ? { secao_id: secaoId } : {}) });
       toast(editando ? 'Modelo salvo.' : 'Modelo criado.');
       aoSalvar?.();
     },
   });
 }
 
-/** Lista dos modelos da pessoa. O chefe e o Administrador criam, editam e excluem; os outros só consultam. `aoFechar` roda quando a lista fecha. */
+/** Lista dos modelos da pessoa: os pessoais (só dela) e os da seção. Cada um cria, edita e exclui os seus; os da seção, só o chefe e o Administrador. `aoFechar` roda quando a lista fecha. */
 export async function abrirModelos({ aoFechar } = {}) {
   const modelos = await carregarModelos();
-  const gerencia = PODE_GERIR.includes(est.user.perfil);
   const linha = (m) => `<li class="modelo-linha">
-      <div><b>${esc(m.nome)}</b> <span class="suave pequeno">${m.tarefas.length ? `· ${m.tarefas.length} ${m.tarefas.length === 1 ? 'tarefa' : 'tarefas'}` : '· sem tarefas'}${m.secao_sigla && m.secao_id !== est.user.secao_id ? ` · de ${esc(m.secao_sigla)}` : ''}</span>
+      <div><b>${esc(m.nome)}</b> <span class="suave pequeno">${m.pessoal ? '· pessoal ' : ''}${m.tarefas.length ? `· ${m.tarefas.length} ${m.tarefas.length === 1 ? 'tarefa' : 'tarefas'}` : '· sem tarefas'}${!m.pessoal && m.secao_sigla && m.secao_id !== est.user.secao_id ? ` · de ${esc(m.secao_sigla)}` : ''}</span>
         <div class="suave pequeno">${esc(m.titulo)}</div></div>
       ${m.pode_gerir ? `<div class="linha" style="gap:6px"><button type="button" class="btn btn-sec btn-mini" data-editar-modelo="${m.id}" aria-label="Editar o modelo ${esc(m.nome)}">Editar</button>
         <button type="button" class="btn btn-perigo btn-mini" data-excluir-modelo="${m.id}" aria-label="Excluir o modelo ${esc(m.nome)}">Excluir</button></div>` : ''}</li>`;
+  const grupo = (titulo, lista) => (lista.length ? `<h3 style="margin:12px 0 0;font-size:1rem">${titulo}</h3><ul class="modelo-lista" style="list-style:none;padding:0;margin:8px 0;display:grid;gap:10px">${lista.map(linha).join('')}</ul>` : '');
   const dlg = abrirForm({
     titulo: 'Modelos de ação',
     corpo: `<p class="suave pequeno">Um modelo guarda o título, o detalhamento e as tarefas de uma ação que se repete. Ao criar uma ação, escolha o modelo e ajuste o que precisar.</p>
-      ${modelos.length ? `<ul class="modelo-lista" style="list-style:none;padding:0;margin:8px 0;display:grid;gap:10px">${modelos.map(linha).join('')}</ul>`
-        : `<p class="suave">Ainda não há modelos.${gerencia ? ' Crie o primeiro abaixo, ou abra uma ação e use “Salvar como modelo”.' : ' O chefe da seção pode criá-los.'}</p>`}
-      ${gerencia ? '<button type="button" class="btn btn-primario" data-novo-modelo>+ Novo modelo</button>' : ''}`,
+      ${modelos.length ? `${grupo('Meus modelos', modelos.filter((m) => m.pessoal))}${grupo('Modelos da seção', modelos.filter((m) => !m.pessoal))}`
+        : '<p class="suave">Ainda não há modelos. Crie o primeiro abaixo, ou abra uma ação e use “Salvar como modelo”.</p>'}
+      <button type="button" class="btn btn-primario" data-novo-modelo>+ Novo modelo</button>`,
     cancelar: 'Fechar', semEnvio: true,
     aoAbrir: (d) => {
       const depois = () => abrirModelos({ aoFechar });

@@ -240,3 +240,39 @@ test('lista colada: cria várias tarefas de uma vez, algumas já concluídas, na
   assert.equal((await call(DIRETOR, 'POST', `/acoes/${id}/checklist/lote`, { itens: [{ texto: 'x' }] })).status, 403);
   assert.equal((await call(LEO_CPE, 'POST', `/acoes/${id}/checklist/lote`, { itens: [{ texto: 'x' }] })).status, 403, 'membro que não executa a ação');
 });
+
+test('modelos pessoais: só o dono vê, usa, altera e exclui; o membro também cria os seus; não aparecem para a seção', async (t) => {
+  const { call } = await demo(t);
+  const lista = (uid) => call(uid, 'GET', '/modelos-acao');
+  // O membro cria um modelo pessoal (o da seção continua sendo do chefe).
+  assert.equal((await call(LIA_CPE, 'POST', '/modelos-acao', { nome: 'Meu roteiro', titulo: 'x' })).status, 403, 'sem escopo, é modelo da seção: só o chefe');
+  const dela = await call(LIA_CPE, 'POST', '/modelos-acao', { nome: 'Meu roteiro', titulo: 'Rotina da Lia', tarefas: ['Passo 1', 'Passo 2'], escopo: 'pessoal' });
+  assert.equal(dela.status, 201, JSON.stringify(dela.data));
+  assert.equal(dela.data.pessoal, true);
+  assert.equal(dela.data.pode_gerir, true);
+  assert.equal((await call(LIA_CPE, 'POST', '/modelos-acao', { nome: 'MEU roteiro', titulo: 'x', escopo: 'pessoal' })).status, 409, 'nome repetido entre os dela');
+
+  // Ninguém mais o enxerga: nem o colega, nem o chefe, nem a subseção.
+  assert.deepEqual((await lista(LIA_CPE)).data.map((m) => m.id), [dela.data.id]);
+  for (const outro of [LEO_CPE, ANA_CPE, GABRIELA_IND]) assert.deepEqual((await lista(outro)).data, [], `usuário ${outro} não vê o modelo pessoal`);
+  assert.equal((await call(ANA_CPE, 'PUT', `/modelos-acao/${dela.data.id}`, { nome: 'a', titulo: 'a' })).status, 404);
+  assert.equal((await call(LEO_CPE, 'DELETE', `/modelos-acao/${dela.data.id}`)).status, 404);
+
+  // O mesmo nome vale para outra pessoa e para a seção, sem conflito.
+  assert.equal((await call(LEO_CPE, 'POST', '/modelos-acao', { nome: 'Meu roteiro', titulo: 'Rotina do Leo', escopo: 'pessoal' })).status, 201);
+  const daSecao = await call(ANA_CPE, 'POST', '/modelos-acao', { nome: 'Meu roteiro', titulo: 'Da seção', escopo: 'secao' });
+  assert.equal(daSecao.status, 201, 'a seção pode ter um modelo com o mesmo nome de um pessoal');
+  assert.equal(daSecao.data.pessoal, false);
+  assert.deepEqual((await lista(LIA_CPE)).data.map((m) => m.pessoal).sort(), [false, true], 'a Lia vê o da seção e o dela');
+  // A chefe também tem os pessoais dela, que não vão para a equipe.
+  const daAna = await call(ANA_CPE, 'POST', '/modelos-acao', { nome: 'Só meu', titulo: 'Da Ana', escopo: 'pessoal' });
+  assert.equal(daAna.status, 201);
+  assert.equal((await lista(LIA_CPE)).data.some((m) => m.id === daAna.data.id), false);
+
+  // Edita e exclui o próprio; o de seção segue sendo só do chefe.
+  assert.equal((await call(LIA_CPE, 'PUT', `/modelos-acao/${dela.data.id}`, { nome: 'Meu roteiro v2', titulo: 'y', tarefas: ['Só um'] })).status, 200);
+  assert.equal((await call(LIA_CPE, 'PUT', `/modelos-acao/${daSecao.data.id}`, { nome: 'a', titulo: 'a' })).status, 403);
+  assert.equal((await call(LIA_CPE, 'DELETE', `/modelos-acao/${daSecao.data.id}`)).status, 403);
+  assert.equal((await call(LIA_CPE, 'DELETE', `/modelos-acao/${dela.data.id}`)).status, 200);
+  assert.equal((await call(DIRETOR, 'POST', '/modelos-acao', { nome: 'd', titulo: 'd', escopo: 'pessoal' })).status, 403, 'o Diretor não cria ação por modelo');
+});

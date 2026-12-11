@@ -116,3 +116,32 @@ test('Chefe: cola uma lista na ficha e cada linha vira uma tarefa, a marcada com
   ]);
   assert.deepEqual(p.errosDaPagina, []);
 });
+
+test('Membro: cria um modelo só seu, usa na nova ação e o chefe não o vê', async (t) => {
+  const app = await subir(t); if (!app) return;
+  const axe = fs.readFileSync(app.caminhoAxe, 'utf8');
+  const MARINA = 60;
+  await app.db.prepare('insert into usuarios (id, nome, email, perfil, secao_id) values (?,?,?,?,?)').run(MARINA, 'Marina Costa', 'marina@exemplo.invalid', 'membro', 2);
+  const p = await app.abrir(MARINA, '#/minhas-acoes');
+  await p.waitForSelector('#btn-nova-acao');
+  await p.click('#btn-nova-acao');
+  await p.waitForSelector('dialog[open] #na-modelos');
+  await p.click('#na-modelos');
+  await p.waitForSelector('dialog[open] [data-novo-modelo]');
+  await p.click('[data-novo-modelo]');
+  await p.waitForSelector('dialog[open] #mo-nome');
+  assert.equal(await p.$('dialog[open] input[name="escopo"]'), null, 'o membro só cria modelo pessoal: sem escolha de escopo');
+  await p.type('#mo-nome', 'Minha rotina');
+  await p.type('#mo-titulo', 'Rotina semanal');
+  await p.type('#mo-tarefas', 'Passo um\nPasso dois');
+  assert.deepEqual(await violacoes(p, axe, 'dialog[open]'), [], 'o formulário do modelo pessoal não tem violações de acessibilidade');
+  await enviar(p, '#mo-nome');
+  await p.waitForFunction(() => document.querySelector('dialog[open] [data-editar-modelo]'), { timeout: 10000 });
+  assert.match(await p.$eval('dialog[open]', (d) => d.textContent), /Meus modelos[\s\S]*Minha rotina[\s\S]*pessoal/);
+  const meus = (await app.api(MARINA, 'GET', '/modelos-acao')).dados;
+  assert.equal(meus.length, 1);
+  assert.equal(meus[0].pessoal, true);
+  assert.deepEqual(meus[0].tarefas, ['Passo um', 'Passo dois']);
+  assert.deepEqual((await app.api(CHEFE_COF, 'GET', '/modelos-acao')).dados, [], 'o chefe não vê o modelo pessoal do membro');
+  assert.deepEqual(p.errosDaPagina, []);
+});

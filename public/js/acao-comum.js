@@ -19,14 +19,13 @@ export async function abrirNovaAcaoDaSecao(aoCriar) {
     const podeAtribuir = ['chefe', 'administrador'].includes(est.user.perfil);
     const equipe = podeAtribuir ? (await get('/equipe').catch(() => [])).filter((m) => m.ativo) : [];
     const modelos = await carregarModelos();
-    const gerenciaModelos = ['chefe', 'administrador'].includes(est.user.perfil);
     abrirForm({
       titulo: 'Nova ação da seção',
       corpo: `
-        ${modelos.length || gerenciaModelos ? `<div class="campo"><label for="na-modelo">Começar de um modelo (opcional)</label>
-          <div class="linha" style="gap:8px;align-items:center"><select id="na-modelo" style="flex:1"><option value="">Sem modelo</option>${modelos.map((m) => `<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select>
-          <button type="button" class="btn btn-sec btn-mini" id="na-modelos">${gerenciaModelos ? 'Gerenciar modelos' : 'Ver modelos'}</button></div>
-          <div class="dica" id="na-modelo-dica">O modelo preenche o título, o detalhamento, a prioridade e as tarefas. Você ajusta o que precisar antes de criar.</div></div>` : ''}
+        ${`<div class="campo"><label for="na-modelo">Começar de um modelo (opcional)</label>
+          <div class="linha" style="gap:8px;align-items:center"><select id="na-modelo" style="flex:1"><option value="">Sem modelo</option>${modelos.map((m) => `<option value="${m.id}">${esc(m.nome)}${m.pessoal ? ' (pessoal)' : ''}</option>`).join('')}</select>
+          <button type="button" class="btn btn-sec btn-mini" id="na-modelos">Gerenciar modelos</button></div>
+          <div class="dica" id="na-modelo-dica">O modelo preenche o título, o detalhamento, a prioridade e as tarefas. Você ajusta o que precisar antes de criar. Em <b>Gerenciar modelos</b> você cria modelos só seus e, sendo chefe, os da seção.</div></div>`}
         <div class="campo"><label for="na-titulo">Título da ação</label><input id="na-titulo" name="titulo" required maxlength="140" placeholder="Ex.: Mapear processos internos"></div>
         <div class="campo"><label for="na-detalhe">Detalhamento (opcional)</label><textarea id="na-detalhe" name="detalhe" placeholder="Orientações e contexto"></textarea></div>
         <div class="grade" style="grid-template-columns:1fr 1fr;gap:12px">
@@ -738,7 +737,7 @@ export async function abrirAcao(id, aoMudar) {
     ? (a.arquivada ? '<button type="button" class="btn btn-sec btn-mini" data-desarquivar>Desarquivar ação</button>' : '<button type="button" class="btn btn-sec btn-mini" data-arquivar>Arquivar ação</button>') : '';
   const podeCopiar = a.pode_executar && !leitura && ['chefe', 'membro', 'administrador'].includes(est.user.perfil);
   const botaoDuplicar = podeCopiar ? '<button type="button" class="btn btn-sec btn-mini" data-duplicar>Duplicar ação</button>' : '';
-  const botaoModelo = podeCopiar && ['chefe', 'administrador'].includes(est.user.perfil) ? '<button type="button" class="btn btn-sec btn-mini" data-salvar-modelo>Salvar como modelo</button>' : '';
+  const botaoModelo = podeCopiar ? '<button type="button" class="btn btn-sec btn-mini" data-salvar-modelo>Salvar como modelo</button>' : '';
   const botaoExcluir = a.pode_excluir ? '<button type="button" class="btn btn-perigo btn-mini" data-excluir>Excluir ação</button>' : '';
   const avisoSemArquivar = !(leitura || ehMembro) && !podeArquivar
     ? `<p class="suave pequeno ficha-gestao-aviso"><i>${a.demandada_chefe ? 'Esta ação foi direcionada pelo chefe da seção acima e não pode ser arquivada por quem a recebeu.' : `Esta ação foi demandada ${peloTopo()} e não pode ser excluída nem arquivada pela seção.`}</i></p>` : '';

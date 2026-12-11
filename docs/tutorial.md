@@ -70,7 +70,7 @@ Se você ligou a **versão nova** (botão **Experimentar a versão nova**, no al
 4. Registre o **tempo em minutos** (ex.: 90).
 5. Em **Tarefas**, acrescente um passo ("Pedir dados ao setor X"), com data e responsável se quiser. Tarefas ajudam, mas não mudam o status.
 6. Tente **Concluída**. ⚠️ Sem tempo maior que zero, o sistema recusa: é a regra. Com o tempo registrado, conclui.
-7. Na ficha, experimente os atalhos de produtividade: **Colar lista** (uma tarefa por linha; ✅ no começo = já concluída), **Mover** uma tarefa para outra ação, **Duplicar ação** e **Salvar como modelo** (depois, **Começar de um modelo** em **+ Nova ação**).
+7. Na ficha, experimente os atalhos de produtividade: **Colar lista** (uma tarefa por linha; ✅ no começo = já concluída), **Mover** uma tarefa para outra ação, **Duplicar ação** e **Salvar como modelo** (depois, **Começar de um modelo** em **+ Nova ação**). Os modelos são pessoais (só seus) ou da seção (só o chefe os cria): ambos ficam em **Gerenciar modelos**.
 8. **Marcar como estratégica** põe a ★ na ação; o atalho **★ Estratégicas**, em Minhas ações, lista só essas. Não muda semáforo, status nem prazo.
 9. **Relatório (PDF)**, no cartão ou na ficha, baixa o relatório executivo da ação (1 a 2 páginas, com o cabeçalho da ata).
 
