@@ -109,3 +109,19 @@ test('Minhas ações no celular: segurar o cartão e arrastar com o dedo muda a 
   assert.notDeepEqual(depois, antes, 'a ordem mudou');
   assert.deepEqual(p.errosDaPagina, []);
 });
+
+test('Quadro: o selo com o nome do responsável quebra de linha e não passa da borda do cartão', async (t) => {
+  const app = await subir(t); if (!app) return;
+  await app.db.prepare('update usuarios set nome = ? where id = ?').run('Lucius Moabe Damásio Monteiro de Albuquerque Cavalcanti', CHEFE_COF);
+  await app.api(CHEFE_COF, 'POST', '/acoes', { titulo: 'Aquisição de Mac Studio M3 Ultra/SGTO/Prossegur', detalhe: 'x', prazo: '2026-12-31', prioridade: 'alta', responsavel_id: CHEFE_COF });
+  const p = await app.abrir(CHEFE_COF, '#/minhas-acoes', { largura: 390, altura: 844, celular: true });
+  await p.evaluate(() => localStorage.setItem('agilis:visao-acoes', 'quadro'));
+  await p.reload({ waitUntil: 'networkidle0' });
+  await p.waitForSelector('.quadro-cartao .pilula');
+  const fora = await p.$$eval('.quadro-cartao', (cs) => cs.flatMap((c) => {
+    const lim = c.getBoundingClientRect();
+    return [...c.querySelectorAll('.pilula')].filter((x) => x.getBoundingClientRect().right > lim.right + 0.5).map((x) => x.textContent.trim());
+  }));
+  assert.deepEqual(fora, [], 'nenhum selo passa da borda do cartão');
+  if (process.env.TELA_QUADRO) await p.screenshot({ path: process.env.TELA_QUADRO });
+});
