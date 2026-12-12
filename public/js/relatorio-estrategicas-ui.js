@@ -26,10 +26,10 @@ export async function abrirRelatorioEstrategicas() {
   const emCurso = todas.filter((a) => a.status !== 'concluida' && !a.encerrada).length;
   const corpo = todas.length ? `
     <p class="suave">O relatório reúne só as ações marcadas com a estrela (★): <b>${emCurso}</b> em curso e <b>${todas.length - emCurso}</b> concluída${todas.length - emCurso === 1 ? '' : 's'}. Leva indicadores, leitura do cenário, o que pede atenção, panorama por seção, quadro-resumo e uma ficha por ação.</p>
-    <fieldset class="campo"><legend>Formato</legend>
-      <label><input type="checkbox" name="pdf" value="1" checked> PDF</label>
-      <label><input type="checkbox" name="docx" value="1" checked> Word (.docx), para editar</label></fieldset>
-    <div class="campo"><label><input type="checkbox" name="concluidas" value="1" checked> Incluir as ações concluídas</label></div>
+    <fieldset class="grupo-opcoes"><legend>Formato</legend>
+      <label class="opcao-marca"><input type="checkbox" name="pdf" value="1" checked><span>PDF</span></label>
+      <label class="opcao-marca"><input type="checkbox" name="docx" value="1" checked><span>Word (.docx), para editar</span></label></fieldset>
+    <div class="grupo-opcoes"><label class="opcao-marca"><input type="checkbox" name="concluidas" value="1" checked><span>Incluir as ações concluídas</span></label></div>
     ${secoes.length > 1 ? `<div class="campo"><label for="rel-secao">Seção</label><select id="rel-secao" name="secao"><option value="">Todas as seções</option>${secoes.map(([id, nome]) => `<option value="${id}">${esc(nome)}</option>`).join('')}</select></div>` : ''}`
     : '<p>Não há ações estratégicas para mostrar. Marque a estrela (★) nas ações que mais importam e gere o relatório de novo.</p>';
   abrirForm({
