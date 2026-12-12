@@ -1478,6 +1478,11 @@ button.cal-item:hover { border-color: var(--line-str); background: var(--pale); 
 /* Ações agrupadas por diretriz (tela Ações da gestão). */
 .agrupar-opcao { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--ink-2); align-self: flex-end; padding-bottom: 8px; cursor: pointer; }
 .agrupar-opcao input { width: auto; margin: 0; }
+/* Caixa de marcar com o texto ao lado, em diálogos (ex.: relatório das estratégicas). */
+.grupo-opcoes { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+.grupo-opcoes legend { padding: 0; margin-bottom: 8px; font-weight: 600; color: var(--ink); }
+.opcao-marca { display: flex; align-items: center; gap: 10px; min-height: 36px; font-weight: 400; color: var(--ink); cursor: pointer; }
+.opcao-marca input { flex: none; width: 20px; height: 20px; margin: 0; }
 tbody.grupo { border-top: 1px solid var(--line); }
 .grupo-cab td { padding: 0 !important; background: var(--green-bg); }
 .grupo-alternar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 100%; box-sizing: border-box; padding: 10px 12px; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
