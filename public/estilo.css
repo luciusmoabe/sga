@@ -1810,15 +1810,16 @@ details.secao-rec > summary:focus-visible { outline: 2px solid var(--ink); outli
 }
 
 /* Ficha da ação: faixa "Gerenciar a ação" (editar, redirecionar e arquivar à esquerda; excluir sozinho à direita) */
-.ficha-gestao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
-.ficha-gestao-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
-.ficha-gestao-perigo { margin-left: auto; }
-.ficha-gestao-aviso { flex-basis: 100%; margin: 0; }
+.ficha-gestao { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* Os botões de gerenciar têm a mesma largura e formam colunas alinhadas; o que apaga fica separado, embaixo, alinhado à direita. */
+.ficha-gestao-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.ficha-gestao-acoes .btn, .ficha-gestao-perigo .btn { width: 100%; justify-content: center; text-align: center; }
+.ficha-gestao-perigo { display: flex; justify-content: flex-end; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ficha-gestao-perigo .btn { width: auto; min-width: 170px; }
+.ficha-gestao-aviso { margin: 0; }
 @media (max-width: 760px) {
-  .ficha-gestao { flex-direction: column; align-items: stretch; }
-  .ficha-gestao-acoes { flex-direction: column; }
-  .ficha-gestao-acoes .btn, .ficha-gestao-perigo .btn { width: 100%; justify-content: center; }
-  .ficha-gestao-perigo { margin-left: 0; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .ficha-gestao-acoes { grid-template-columns: 1fr; }
+  .ficha-gestao-perigo .btn { width: 100%; }
 }
 
 /* Modelos de ação: lista da janela "Modelos de ação" */
