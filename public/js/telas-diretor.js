@@ -262,7 +262,7 @@ export async function direcionar(raiz, { refresh }) {
 export async function acoes(raiz, _p) {
   const secoes = (await get('/secoes')).filter((s) => ehUnidadeDeAcompanhamento(s.tipo) && s.ativa);
   raiz.innerHTML = `
-    <div class="cabeca"><div><h1>Ações</h1><div class="sub">Todas as ações direcionadas às seções. Abra uma ação para ver o detalhe.</div></div></div>
+    <div class="cabeca"><div><h1>Ações</h1><div class="sub">Todas as ações direcionadas às seções. Abra uma ação para ver o detalhe.</div></div><button class="btn btn-sec" id="btn-rel-estrategicas">★ Relatório das estratégicas</button></div>
     <div class="cartao"><div class="linha filtros-acoes" style="margin-bottom:12px">
       <div class="filtro-busca" style="flex:1;min-width:200px"><label for="f-q">Buscar</label><input id="f-q" type="search" placeholder="Título ou detalhe"></div>
       <label class="agrupar-opcao"><input type="checkbox" id="f-agrupar" checked> Agrupar por diretriz</label>
@@ -279,6 +279,10 @@ export async function acoes(raiz, _p) {
   on(raiz, 'click', '.filtros-alternar', (el) => {
     const aberto = $('.filtros-acoes', raiz).classList.toggle('filtros-abertos');
     el.setAttribute('aria-expanded', String(aberto));
+  });
+  on(raiz, 'click', '#btn-rel-estrategicas', (el) => {
+    el.disabled = true;
+    import('./relatorio-estrategicas-ui.js').then((m) => m.abrirRelatorioEstrategicas()).catch((e) => toast(e.message || 'Não foi possível abrir o relatório.', 'erro')).finally(() => { el.disabled = false; });
   });
   const gruposAbertos = new Set(); // grupos expandidos (só em memória; sobrevive ao recarregar a lista)
   const carregar = async () => {
