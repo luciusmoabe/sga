@@ -728,7 +728,7 @@ export async function abrirAcao(id, aoMudar) {
     ${validacaoHTML(a)}
 `;
   // Rodapé da ficha: uma só faixa "Gerenciar a ação", separada do conteúdo. À esquerda o que se faz com a ação (editar, redirecionar, arquivar),
-  // à direita, sozinho, o que apaga (Excluir). Fechar e Comentar ficam no rodapé do diálogo, abaixo.
+  // por último, em vermelho, o que apaga (Excluir). Fechar e Comentar ficam no rodapé do diálogo, abaixo.
   const botaoEditar = a.pode_editar || a.pode_mudar_demanda ? '<button type="button" class="btn btn-sec btn-mini" data-editar-acao>Editar ação</button>'
     : a.pode_mudar_prazo ? '<button type="button" class="btn btn-sec btn-mini" data-editar-acao>Alterar prazo</button>' : '';
   const botaoRedirecionar = aceitaRedirecionar(a) ? '<button type="button" class="btn btn-sec btn-mini" data-redirecionar>Redirecionar para outra seção</button>' : '';
@@ -743,8 +743,7 @@ export async function abrirAcao(id, aoMudar) {
     ? `<p class="suave pequeno ficha-gestao-aviso"><i>${a.demandada_chefe ? 'Esta ação foi direcionada pelo chefe da seção acima e não pode ser arquivada por quem a recebeu.' : `Esta ação foi demandada ${peloTopo()} e não pode ser excluída nem arquivada pela seção.`}</i></p>` : '';
   const pRodape = botaoEditar || botaoRedirecionar || botaoArquivar || botaoDuplicar || botaoExcluir || avisoSemArquivar ? `
     <div class="ficha-gestao" role="group" aria-label="Gerenciar a ação">
-      ${botaoEditar || botaoRedirecionar || botaoArquivar || botaoDuplicar ? `<div class="ficha-gestao-acoes">${botaoEditar}${botaoDuplicar}${botaoModelo}${botaoRedirecionar}${botaoArquivar}</div>` : ''}
-      ${botaoExcluir ? `<div class="ficha-gestao-perigo">${botaoExcluir}</div>` : ''}
+      ${botaoEditar || botaoRedirecionar || botaoArquivar || botaoDuplicar || botaoExcluir ? `<div class="ficha-gestao-acoes">${botaoEditar}${botaoDuplicar}${botaoModelo}${botaoRedirecionar}${botaoArquivar}${botaoExcluir}</div>` : ''}
       ${avisoSemArquivar}
     </div>` : '';
   const novaFicha = temNovaInterface(est.user?.perfil) && novaInterfaceLigada();
