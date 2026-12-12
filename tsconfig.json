@@ -26,6 +26,7 @@
     "public/js/vocabulario.js",
     "public/js/ata-marcacao.js",
     "public/js/relatorio-acao.js",
+    "public/js/relatorio-estrategicas.js",
     "public/js/lista-tarefas.js"
   ]
 }

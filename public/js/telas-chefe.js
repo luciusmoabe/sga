@@ -387,7 +387,7 @@ export async function minhasAcoes(raiz) {
           <h1>Minhas ações</h1>
           <div class="sub">${plural(abertas.length, 'ação aberta', 'ações abertas')}${concl.length ? ` · ${plural(concl.length, 'concluída', 'concluídas')}` : ''}${arq.length ? ` · ${plural(arq.length, 'arquivada', 'arquivadas')}` : ''}</div>
         </div>
-        ${novaInterfaceLigada() && temNovaInterface(est.user.perfil) ? '' : '<button class="btn btn-primario" id="btn-nova-acao">+ Nova ação</button>'}
+        <div class="linha">${podeGerarRelatorio() ? '<button class="btn btn-sec" id="btn-rel-estrategicas">★ Relatório das estratégicas</button>' : ''}${novaInterfaceLigada() && temNovaInterface(est.user.perfil) ? '' : '<button class="btn btn-primario" id="btn-nova-acao">+ Nova ação</button>'}</div>
       </div>
       ${ehMembro ? `<div class="segmento" role="group" aria-label="Quais ações" style="margin-top:10px">
         <button type="button" data-escopo-ac="minhas" aria-pressed="${escopo === 'minhas'}">Minhas</button>
@@ -564,6 +564,7 @@ export async function minhasAcoes(raiz) {
   });
 
   on(raiz, 'click', '#btn-nova-acao', () => abrirNovaAcaoDaSecao(() => recarregar().catch(erro)));
+  on(raiz, 'click', '#btn-rel-estrategicas', () => import('./relatorio-estrategicas-ui.js').then((m) => m.abrirRelatorioEstrategicas()).catch(erro));
 
   // Muda o status pelas mesmas regras do cartão, venha o pedido dos botões ou do quadro. Devolve true se mudou; `aoMudar` roda antes de recarregar.
   const mudarStatus = async (a, novo, foco, aoMudar) => {
