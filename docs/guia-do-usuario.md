@@ -69,7 +69,7 @@ Tela **Ações dos Centros**: lista de todas as ações dos Centros (sem as inte
 
 ## Administrador
 
-Faz tudo o que os demais fazem, em qualquer seção, e gere contas, perfis e estrutura em "Contas e estrutura". Exclui versões do histórico de atualizações quando necessário. A exclusão de contas segue a regra do Diretor: só quem nunca deixou histórico. O Administrador vinculado à Diretoria Adjunta tem a tela "Início da seção" como o chefe.
+Faz tudo o que os demais fazem, em qualquer seção, e gere contas, perfis e estrutura em "Contas e estrutura". Exclui versões do histórico de atualizações quando necessário. A exclusão de contas segue a regra do Diretor: só quem nunca deixou histórico. O Administrador vinculado à Diretoria Adjunta (Diretor Adjunto) tem a tela "Início da seção" como o chefe. **Trocar o Administrador ou o Diretor Adjunto:** em Configuração › Usuários e acessos, **Editar** a pessoa, escolha o perfil **Administrador** e, se for Diretor Adjunto, a Diretoria Adjunta; para quem sai, mude o perfil ou desative. O Diretor e o Administrador fazem isso; o sistema não deixa ficar sem Administrador ativo.
 
 ## Plataforma
 
