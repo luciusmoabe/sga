@@ -130,8 +130,9 @@ test('Administradores entram na Diretoria Adjunta só pelo servidor e mantêm ac
   assert.equal((await call(ADMIN, 'GET', '/painel')).status, 200);
   const todas = (await call(ADMIN, 'GET', '/acoes')).data.length;
   assert.equal(todas, (await db.prepare("select count(*) n from acoes where arquivada = 0 and status != 'concluida' and encerrada = 0").get()).n);
-  // A API continua sem mexer na conta do Administrador.
-  assert.equal((await call(ADMIN, 'PATCH', `/usuarios/${u.id}`, { secao_id: null })).status, 400);
+  // Pela API o vínculo também se desfaz (e se refaz), na edição do usuário; o comando do servidor segue valendo.
+  assert.equal((await call(ADMIN, 'PATCH', `/usuarios/${u.id}`, { secao_id: null })).status, 200);
+  assert.equal((await call(ADMIN, 'PATCH', `/usuarios/${u.id}`, { secao_id: da })).status, 200);
 
   await definirSecaoAdministrador(db, email, null);
   assert.equal((await db.prepare('select secao_id from usuarios where id = ?').get(ADMIN)).secao_id, null);

@@ -122,22 +122,20 @@ test('desempenho: o bootstrap traz a contagem do selo e as telas pesadas usam po
   assert.ok(n <= 11, `/acoes/1 (chefe) usou ${n} consultas (teto 11)`); // +1 do diário de progresso, em paralelo com as demais
 });
 
-test('Administrador gerencia estrutura e perfis; Diretor não altera Diretor nem Administrador', async (t) => {
+test('Administrador gerencia estrutura e perfis; Diretor não altera Diretor', async (t) => {
   const { call } = await demo(t);
   assert.equal((await call(ADMIN, 'POST', '/secoes', { nome: 'Centro Novo', tipo: 'centro' })).status, 201);
   // atribui outro perfil a uma conta
   const apoio = await call(ADMIN, 'PATCH', `/usuarios/${COF}`, { perfil: 'apoio' });
   assert.equal(apoio.status, 200);
   assert.equal(apoio.data.perfil, 'apoio');
-  // o Administrador não muda o próprio perfil nem cria outro Administrador pela API
-  assert.equal((await call(ADMIN, 'PATCH', `/usuarios/${ADMIN}`, { perfil: 'chefe' })).status, 400);
-  assert.equal((await call(ADMIN, 'PATCH', `/usuarios/${ADMIN}`, { ativo: false })).status, 400);
-  assert.equal((await call(ADMIN, 'PATCH', `/usuarios/${CPE}`, { perfil: 'administrador' })).status, 400);
+  // o único Administrador não se rebaixa nem se desativa; a API de cadastro continua sem criar Administrador (promover é pelo PATCH)
+  assert.equal((await call(ADMIN, 'PATCH', `/usuarios/${ADMIN}`, { perfil: 'chefe' })).status, 409);
+  assert.equal((await call(ADMIN, 'PATCH', `/usuarios/${ADMIN}`, { ativo: false })).status, 409);
   assert.equal((await call(ADMIN, 'POST', '/usuarios', { nome: 'Outro', perfil: 'administrador' })).status, 400);
   assert.equal((await call(ADMIN, 'DELETE', `/usuarios/${ADMIN}`)).status, 409);
-  // o Diretor continua sem poder promover a Diretor, nem mexer em Diretor ou Administrador
+  // o Diretor continua sem poder promover a Diretor, nem mexer em Diretor
   assert.equal((await call(DIRETOR, 'PATCH', `/usuarios/${APOIO}`, { perfil: 'diretor' })).status, 400);
-  assert.equal((await call(DIRETOR, 'PATCH', `/usuarios/${ADMIN}`, { nome: 'Invasor' })).status, 403);
   assert.equal((await call(DIRETOR, 'PATCH', `/usuarios/${DIRETOR}`, { ativo: false })).status, 400);
   // Chefe e Apoio não acessam cadastros
   assert.equal((await call(CPE, 'GET', '/usuarios')).status, 403);

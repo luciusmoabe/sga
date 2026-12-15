@@ -77,7 +77,7 @@ Marca a ação demandada por entidade fora da subordinação ao Diretor (órgão
 | Administrador | Tudo dentro da empresa, inclusive ações internas e contas |
 | Plataforma | Cria e gerencia empresas; não lê dados de negócio |
 
-Travas de integridade: sempre há um Diretor ativo; Administrador e Plataforma só nascem por comando de linha (`admin:criar`, `plataforma:criar`); contas com senha definida por terceiros exigem troca no primeiro acesso.
+Travas de integridade: sempre há um Diretor ativo; sempre há um Administrador ativo (o Diretor e o Administrador concedem e retiram o perfil na edição do usuário; o primeiro nasce por `admin:criar`); a Plataforma só nasce por comando de linha (`plataforma:criar`); contas com senha definida por terceiros exigem troca no primeiro acesso.
 
 O chefe com `ver_outros_centros` (ligado pelo Diretor ou Administrador) lê as ações de todos os Centros, só leitura.
 

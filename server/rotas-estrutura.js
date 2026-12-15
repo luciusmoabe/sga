@@ -218,12 +218,11 @@ export function rotasEstrutura(app, { db, q, q1, run, agoraISO, auth, adminAuth,
     if (!u) throw falha(404, 'Usuário não encontrado.');
     const porAdmin = req.user.perfil === 'administrador';
     const muda = 'perfil' in b || 'ativo' in b || 'secao_id' in b;
-    if (u.perfil === 'administrador' && !porAdmin) throw falha(403, 'Somente o Administrador altera esta conta.');
-    if (u.perfil === 'administrador' && muda) throw falha(400, 'O perfil e o acesso do Administrador só mudam pelo servidor, para que o sistema nunca fique sem administrador.');
     if (u.perfil === 'diretor' && !porAdmin && muda) throw falha(400, 'Perfil e acesso {topo:do} são protegidos: peça ao Administrador.');
     const perfil=b.perfil ?? u.perfil;
-    const permitidos = porAdmin ? ['diretor','chefe','apoio','membro','consulta'] : ['chefe','apoio','membro','consulta'];
-    if (perfil !== u.perfil && !permitidos.includes(perfil)) throw falha(400, porAdmin ? 'Escolha Diretor, Apoio {topo:do}, Chefe de seção, Membro da equipe ou Consulta.' : 'Escolha Chefe, Apoio, Membro da equipe ou Consulta.');
+    // Administrador: o Diretor e o Administrador concedem e retiram o perfil por aqui (a trava é nunca ficar sem Administrador ativo, abaixo).
+    const permitidos = porAdmin ? ['diretor','administrador','chefe','apoio','membro','consulta'] : ['administrador','chefe','apoio','membro','consulta'];
+    if (perfil !== u.perfil && !permitidos.includes(perfil)) throw falha(400, porAdmin ? 'Escolha Diretor, Administrador, Apoio {topo:do}, Chefe de seção, Membro da equipe ou Consulta.' : 'Escolha Administrador, Chefe, Apoio, Membro da equipe ou Consulta.');
     // Leitura das ações de todos os Centros: só faz sentido para o chefe (a gestão já vê tudo; a Consulta existe para isso).
     if ('ver_outros_centros' in b && typeof b.ver_outros_centros !== 'boolean') throw falha(400, 'Informe se a pessoa pode consultar as ações de todos os Centros.');
     if (b.ver_outros_centros === true && perfil !== 'chefe') throw falha(400, 'A consulta às ações de todos os Centros vale só para o perfil Chefe de seção.');
@@ -247,10 +246,21 @@ export function rotasEstrutura(app, { db, q, q1, run, agoraISO, auth, adminAuth,
     }
     if ('ativo' in b && typeof b.ativo !== 'boolean') throw falha(400,'Estado inválido.');
     const ativo='ativo' in b ? Number(b.ativo) : u.ativo;
-    const secao='secao_id' in b ? (b.secao_id ? Number(b.secao_id) : null) : u.secao_id;
+    // Ao entrar ou sair do perfil Administrador, a seção anterior não vale (o Administrador só se vincula à Diretoria Adjunta).
+    const trocaAdmin = (perfil === 'administrador') !== (u.perfil === 'administrador');
+    const secao='secao_id' in b ? (b.secao_id ? Number(b.secao_id) : null) : (trocaAdmin ? null : u.secao_id);
     if (u.perfil === 'diretor' && (perfil !== 'diretor' || !ativo)) {
       const outros = (await q1(`select count(*) n from usuarios where perfil = 'diretor' and ativo = 1 and id != ? and empresa_id = ?`, id, empresaAtual())).n;
       if (!outros) throw falha(409, 'O sistema precisa de ao menos um Diretor ativo. Cadastre outro Diretor antes de trocar ou desativar este.');
+    }
+    if (u.perfil === 'administrador' && (perfil !== 'administrador' || !ativo)) {
+      const outros = (await q1(`select count(*) n from usuarios where perfil = 'administrador' and ativo = 1 and id != ? and empresa_id = ?`, id, empresaAtual())).n;
+      if (!outros) throw falha(409, 'O sistema precisa de ao menos um Administrador ativo. Torne outra pessoa Administrador antes de trocar ou desativar este.');
+    }
+    if (perfil === 'administrador' && !ativo) throw falha(400, 'Reative a conta antes de torná-la Administrador.');
+    if (perfil === 'administrador' && secao) {
+      const s = await q1('select ativa, tipo from secoes where id=? and empresa_id=?', secao, empresaAtual());
+      if (!s?.ativa || s.tipo !== DIRETORIA_ADJUNTA) throw falha(400, 'O Administrador só se vincula à Diretoria Adjunta. Deixe sem seção ou escolha a Diretoria Adjunta.');
     }
     if(perfil==='chefe' && ativo && secao) {
       const s=await q1('select * from secoes where id=? and empresa_id=?',secao,empresaAtual());
@@ -263,7 +273,7 @@ export function rotasEstrutura(app, { db, q, q1, run, agoraISO, auth, adminAuth,
       if(!s?.ativa) throw falha(400,'Escolha a seção ativa do membro da equipe.');
     }
     await run('update secoes set chefe_id=null where chefe_id=? and empresa_id=?',id,empresaAtual());
-    await run('update usuarios set perfil=?,ativo=?,secao_id=?,ver_outros_centros=?,acesso_configuracao=? where id=? and empresa_id=?',perfil,ativo,['chefe','membro'].includes(perfil) && ativo ? secao : null,verOutros,acessoConfig,id,empresaAtual());
+    await run('update usuarios set perfil=?,ativo=?,secao_id=?,ver_outros_centros=?,acesso_configuracao=? where id=? and empresa_id=?',perfil,ativo,['chefe','membro','administrador'].includes(perfil) && ativo ? secao : null,verOutros,acessoConfig,id,empresaAtual());
     if(perfil==='chefe' && ativo && secao) {
       const r=await run('update secoes set chefe_id=? where id=? and chefe_id is null and ativa=1 and empresa_id=?',id,secao,empresaAtual());
       if(r.changes!==1) throw falha(409,'Seção alterada por outra operação. Atualize a página.');
