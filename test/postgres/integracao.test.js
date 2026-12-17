@@ -357,6 +357,8 @@ test('PostgreSQL real em cluster descartável', { timeout: 120000 }, async t => 
     assert.equal((await call('POST', `/acoes/${acao.id}/tempo`, { minutos: 30 }, marta)).status, 201);
     const tarefa = (await call('POST', `/acoes/${acao.id}/checklist`, { texto: 'Levantar dados', data: '2026-10-01', responsavel_id: marta }, marta)).data;
     assert.equal((await call('GET', '/tarefas', undefined, marta)).data.find(x => x.id === tarefa.id).pode_marcar, true);
+    assert.equal((await call('PATCH', `/acoes/${acao.id}`, { status: 'concluida' }, marta)).status, 409, 'tarefa em aberto impede concluir');
+    assert.equal((await call('PATCH', `/acoes/${acao.id}/checklist/${tarefa.id}`, { concluido: true }, marta)).status, 200);
     assert.equal((await call('PATCH', `/acoes/${acao.id}`, { status: 'concluida' }, marta)).status, 200);
 
     assert.equal((await call('GET', `/acoes/${acao.id}`, undefined, ANA)).data.aguardando_validacao, 'chefe');
