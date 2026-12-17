@@ -355,6 +355,7 @@ test('Ficha da ação na versão nova: próximo passo sugerido e pedido de novo 
   const app = await subir(t); if (!app) return;
   const acao = (await app.api(CHEFE_COF, 'POST', '/acoes', { titulo: 'Ação sem tarefas', prazo: '2026-12-31' })).dados.id;
   const demandada = (await app.api(DIRETOR, 'GET', '/acoes')).dados.find((a) => a.demandada_diretor && a.secao_id === 2);
+  await app.api(CHEFE_COF, 'PATCH', `/acoes/${acao}`, { status: 'em_andamento' }); // só ação em andamento recebe registro
   const p = await abrirNova(app, `#/a-acoes?t=minhas-acoes&acao=${acao}`);
   await p.waitForSelector('dialog[open] .situacao-passo', { timeout: 10000 });
   assert.match(await p.$eval('.situacao-passo', (e) => e.innerText), /Próximo passo:/);

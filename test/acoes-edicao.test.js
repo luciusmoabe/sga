@@ -39,7 +39,6 @@ test('ação cadastrada recebe e perde a marcação do Diretor com autoria e his
   const id = await nova(ANA_CPE, 'Demanda recebida depois do cadastro');
   const antes = (await call(ANA_CPE, 'GET', `/acoes/${id}`)).data;
   assert.equal(antes.pode_mudar_demanda, true);
-  assert.equal((await call(SUPLENTE, 'PATCH', `/acoes/${id}`, { demanda_diretor: true })).status, 403);
   assert.equal((await call(BRUNO_COF, 'PATCH', `/acoes/${id}`, { demanda_diretor: true })).status, 404);
   assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { demanda_diretor: 'true', titulo: 'Não deve mudar' })).status, 400);
   assert.equal((await call(ANA_CPE, 'GET', `/acoes/${id}`)).data.titulo, antes.titulo);
@@ -65,12 +64,12 @@ test('marcação de origem funciona após reunião e compartilha ações interna
   const id = await nova(ANA_CPE, 'Apresentada e concluída');
   await db.prepare("update acoes set apresentada_em = '2026-09-18', status = 'concluida', concluida_em = '2026-09-18T10:00:00' where id = ?").run(id);
   const det = (await call(ANA_CPE, 'GET', `/acoes/${id}`)).data;
-  assert.equal(det.pode_editar, false);
+  assert.equal(det.pode_editar, true, 'o chefe da seção edita também a ação já apresentada e concluída');
   assert.equal(det.pode_mudar_prazo, false);
   assert.equal(det.pode_mudar_demanda, true);
   assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { demanda_diretor: true })).status, 200);
-  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { demanda_diretor: false, titulo: 'Tentativa' })).status, 409);
-  assert.equal((await call(ANA_CPE, 'GET', `/acoes/${id}`)).data.demandada_diretor, true, 'tentativa recusada não altera origem');
+  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { demanda_diretor: false, titulo: 'Corrigida' })).status, 200, 'o chefe retira a marcação e corrige o título mesmo com a ação apresentada');
+  assert.equal((await call(ANA_CPE, 'GET', `/acoes/${id}`)).data.demandada_diretor, false);
   await db.prepare('update acoes set encerrada = 1 where id = ?').run(id);
   assert.equal((await call(ANA_CPE, 'GET', `/acoes/${id}`)).data.pode_mudar_demanda, false);
   assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { demanda_diretor: false })).status, 409);
@@ -107,14 +106,17 @@ test('o chefe edita e exclui as que criou e as do suplente; o suplente, só as d
   assert.equal((await db.prepare('select count(*) n from acao_comentarios where acao_id = ?').get(daAna)).n, semMudanca, 'sem mudança, sem comentário');
 
   // O suplente não mexe na ação da titular; a titular, sim, na do suplente. Status e tempo continuam com a seção.
-  const negado = await call(SUPLENTE, 'PATCH', `/acoes/${daAna}`, { titulo: 'Mudei' });
+  const negado = await call(SUPLENTE, 'PATCH', `/acoes/${daAna}`, { prazo: '2026-11-02' });
   assert.equal(negado.status, 403);
-  assert.match(negado.data.erro, /Só quem criou/);
+  assert.match(negado.data.erro, /por pedido de novo prazo/);
+  assert.equal((await call(SUPLENTE, 'PATCH', `/acoes/${daAna}`, { titulo: 'Ajustada pelo suplente' })).status, 200, 'o chefe da seção edita o texto de qualquer ação dela');
+  await call(ANA_CPE, 'PATCH', `/acoes/${daAna}`, { titulo: 'Da titular, revista' });
   assert.equal((await call(SUPLENTE, 'DELETE', `/acoes/${daAna}`)).status, 403);
   assert.equal((await call(SUPLENTE, 'PATCH', `/acoes/${daAna}`, { status: 'em_andamento' })).status, 200);
   assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${doSuplente}`, { prazo: '2026-11-01' })).status, 200);
   const doSuplenteVisto = (await call(SUPLENTE, 'GET', '/acoes')).data;
-  assert.equal(doSuplenteVisto.find((a) => a.id === daAna).pode_editar, false);
+  assert.equal(doSuplenteVisto.find((a) => a.id === daAna).pode_editar, true);
+  assert.equal(doSuplenteVisto.find((a) => a.id === daAna).pode_mudar_prazo, false, 'o prazo da ação da titular continua por pedido');
   assert.equal(doSuplenteVisto.find((a) => a.id === doSuplente).pode_editar, true);
   assert.equal((await call(ANA_CPE, 'GET', '/acoes')).data.find((a) => a.id === doSuplente).pode_editar, true);
 
@@ -171,12 +173,11 @@ test('ação apresentada em reunião: só o prazo muda, e ela não é excluída'
 
   const det = (await call(ANA_CPE, 'GET', `/acoes/${propria}`)).data;
   assert.equal(det.apresentada, true);
-  assert.deepEqual([det.pode_editar, det.pode_mudar_prazo, det.pode_excluir], [false, true, false]);
+  assert.deepEqual([det.pode_editar, det.pode_mudar_prazo, det.pode_excluir], [true, true, false]);
   const titulo = await call(ANA_CPE, 'PATCH', `/acoes/${propria}`, { titulo: 'Outro título' });
-  assert.equal(titulo.status, 409);
-  assert.match(titulo.data.erro, /apresentada em reunião/);
-  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${propria}`, { detalhe: 'Primeira descrição' })).status, 200, 'sem detalhamento, ainda pode ser descrita');
-  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${propria}`, { detalhe: 'Outro texto' })).status, 409, 'depois de descrita, o texto não muda mais');
+  assert.equal(titulo.status, 200, 'o chefe da seção edita o texto mesmo depois de apresentada');
+  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${propria}`, { detalhe: 'Primeira descrição' })).status, 200);
+  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${propria}`, { detalhe: 'Outro texto' })).status, 200);
   assert.equal((await call(ANA_CPE, 'DELETE', `/acoes/${propria}`)).status, 409);
   assert.equal((await call(ADMIN, 'DELETE', `/acoes/${propria}`)).status, 409, 'nem o Administrador');
   const prazo = await call(ANA_CPE, 'PATCH', `/acoes/${propria}`, { prazo: '2026-11-30' });
@@ -189,15 +190,15 @@ test('ação apresentada em reunião: só o prazo muda, e ela não é excluída'
   assert.equal((await call(ANA_CPE, 'DELETE', `/acoes/${depois.id}`)).status, 200);
 });
 
-test('o chefe não edita nem exclui o que o Diretor direcionou, mas executa', async (t) => {
+test('o chefe edita o texto, mas não exclui nem muda o prazo do que o Diretor direcionou; e executa', async (t) => {
   const { db, call, nova } = await demo(t);
   const d = await call(DIRETOR, 'POST', '/diretrizes', { titulo: 'Demanda do Diretor', prazo: PRAZO, destino: 'especificos', secoes: [CPE, COF] });
   const [demanda] = await db.prepare('select id from acoes where diretriz_id = ? and secao_id = ?').all(d.data.id, CPE);
   const direta = await nova(DIRETOR, 'Direta do Diretor', { secao_id: CPE });
 
   for (const id of [demanda.id, direta]) {
-    assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { titulo: 'x' })).status, 403);
     assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { prazo: '2027-01-31' })).status, 403, 'prazo continua por pedido');
+    assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { titulo: 'Ajustado pela chefe' })).status, 200, 'o chefe edita o texto do que o Diretor direcionou');
     assert.equal((await call(ANA_CPE, 'DELETE', `/acoes/${id}`)).status, 403);
     assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { status: 'em_andamento', prioridade: 'alta' })).status, 200);
   }

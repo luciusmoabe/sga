@@ -79,8 +79,9 @@ test('chefe de uma subseção vê a ação da seção-mãe atribuída a ele, com
   assert.equal((await call(GABRIELA_IND, 'GET', `/acoes/${id}`)).status, 200);
   assert.equal((await call(GABRIELA_IND, 'POST', `/acoes/${id}/vista`)).status, 200);
   assert.equal(await novas(GABRIELA_IND), 0);
-  assert.equal((await call(GABRIELA_IND, 'POST', `/acoes/${id}/tempo`, { minutos: 30 })).status, 201, 'registra tempo');
+  assert.equal((await call(GABRIELA_IND, 'POST', `/acoes/${id}/tempo`, { minutos: 30 })).status, 409, 'tempo só com a ação em andamento');
   assert.equal((await call(GABRIELA_IND, 'PATCH', `/acoes/${id}`, { status: 'em_andamento' })).status, 200);
+  assert.equal((await call(GABRIELA_IND, 'POST', `/acoes/${id}/tempo`, { minutos: 30 })).status, 201, 'registra tempo');
   assert.equal((await call(GABRIELA_IND, 'GET', `/acoes/${outra}`)).status, 404);
 });
 

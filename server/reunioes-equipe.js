@@ -337,12 +337,10 @@ export function rotasReunioesEquipe(app, { db, q, q1, run, agoraISO, hoje, cfg }
     const d = parseISO(r.data);
     const linhas = [`ATA DA REUNIÃO DA EQUIPE — ${r.secao_nome} — ${br(r.data)} (${DIAS[d.getUTCDay()]})`, ''];
     const presentes = participantes.filter((p) => p.presente);
-    const ausentes = participantes.filter((p) => !p.presente);
     linhas.push('Participantes:');
     if (presentes.length) presentes.forEach((p) => linhas.push(`- ${p.nome}${p.secao_sigla ? ` (${p.secao_sigla})` : ''}`));
     else linhas.push('- Presença não registrada.');
     linhas.push('');
-    if (ausentes.length) { linhas.push('Ausentes:'); ausentes.forEach((p) => linhas.push(`- ${p.nome}`)); linhas.push(''); }
     const cartoes = await pauta(r);
     const comAcoes = cartoes.filter((c) => c.abertas > 0);
     linhas.push('Situação das ações das seções subordinadas:');
