@@ -450,7 +450,7 @@ export function abrirEditarAcao(a, aoConcluir) {
       <div class="campo"><label for="ea-detalhe">Detalhamento (opcional)</label><textarea id="ea-detalhe" name="detalhe" maxlength="2000">${esc(a.detalhe || '')}</textarea></div>`}
       <div class="campo"><label for="ea-prazo">Prazo</label><input id="ea-prazo" type="date" name="prazo" required value="${esc(a.prazo)}" ${a.pode_mudar_prazo ? '' : 'disabled'}>
         <div class="dica">${a.prazo !== a.prazo_original ? `Prazo original: ${br(a.prazo_original)}. ` : ''}A mudança de prazo fica registrada no histórico da ação.</div></div>
-      ${a.pode_mudar_demanda ? `${origemCamposHTML({ diretor: !!a.demanda_diretor, externo: a.demandante_externo || '' })}<p class="suave pequeno">A origem será informada pela seção e a alteração ficará no histórico.${a.interna ? ` Ao marcar uma origem, esta ação deixará de ser interna e ficará visível ${aoTopo()}.` : ''}</p>` : ''}`,
+      ${a.pode_mudar_demanda ? `${origemCamposHTML({ diretor: !!a.demanda_diretor || !!a.demandada_diretor, externo: a.demandante_externo || '' })}<p class="suave pequeno">${a.diretriz_id ? `Esta ação veio de um direcionamento ${doTopo()}: desmarcar a demanda a desvincula dele, e ela deixa de aguardar o aceite ${doTopo()}. ` : 'A origem será informada pela seção e a alteração ficará no histórico.'}${a.interna ? ` Ao marcar uma origem, esta ação deixará de ser interna e ficará visível ${aoTopo()}.` : ''}</p>` : ''}`,
     aoAbrir: (dlg) => ligarOrigem(dlg),
     rotulo: soPrazo && !a.pode_mudar_demanda ? 'Alterar prazo' : 'Salvar alterações',
     aoEnviar: async (d) => {
@@ -460,7 +460,7 @@ export function abrirEditarAcao(a, aoConcluir) {
       if (a.pode_mudar_prazo && d.prazo !== a.prazo) mudancas.prazo = d.prazo;
       if (a.pode_mudar_demanda) {
         const origem = lerOrigem(d);
-        if (origem.demanda_diretor !== !!a.demanda_diretor) mudancas.demanda_diretor = origem.demanda_diretor;
+        if (origem.demanda_diretor !== (!!a.demanda_diretor || !!a.demandada_diretor)) mudancas.demanda_diretor = origem.demanda_diretor;
         if (origem.demandante_externo !== (a.demandante_externo || null)) mudancas.demandante_externo = origem.demandante_externo;
       }
       if (!Object.keys(mudancas).length) { toast('Nada foi alterado.'); return; }

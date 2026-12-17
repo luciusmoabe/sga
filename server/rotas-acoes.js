@@ -341,7 +341,8 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       // Ação cadastrada sem detalhamento: quem a executa ou responde por ela pode descrevê-la depois, mesmo apresentada em reunião ou vinda de diretriz.
       pode_descrever: !a.detalhe && !a.encerrada && !a.arquivada && (autor || (executa(user, a) && user.perfil !== 'consulta')),
       pode_mudar_prazo: autor && emCurso,
-      pode_mudar_demanda: (autor || gestor) && !a.encerrada && !a.diretriz_id,
+      // Ação de diretriz do Diretor: o chefe da seção pode desvincular (retirar a marcação); a de diretriz de chefe e a dos demais casos seguem fixas.
+      pode_mudar_demanda: !a.encerrada && (a.diretriz_id ? gestor && a.demandado_por_perfil !== 'chefe' : autor || gestor),
       pode_excluir: autor && !a.encerrada && a.status !== 'concluida' && !a.apresentada_em,
       pode_executar: executa(user, a) && !a.encerrada,
       pode_registrar_diario: executa(user, a) && !a.encerrada && !a.arquivada && a.status !== 'concluida' && a.status !== 'a_fazer',
@@ -837,7 +838,9 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
 
     if (edicao) {
       if ('demanda_diretor' in b && typeof b.demanda_diretor !== 'boolean') throw falha(400, 'Informe se a ação é demanda {topo:do}.');
-      if ('demanda_diretor' in b && a.diretriz_id) throw falha(409, 'A origem desta ação vem de uma diretriz e não pode ser alterada pela marcação.');
+      // Retirar a marcação "Demanda do Diretor" de uma ação que veio de diretriz a desvincula do direcionamento (só o chefe da seção ou o Administrador).
+      const desvincular = !!a.diretriz_id && b.demanda_diretor === false && gestor && a.demandado_por_perfil !== 'chefe';
+      if ('demanda_diretor' in b && a.diretriz_id && !desvincular) throw falha(409, 'A origem desta ação vem de uma diretriz e não pode ser alterada pela marcação.');
       const demanda = 'demanda_diretor' in b ? Number(b.demanda_diretor) : a.demanda_diretor;
       const demandaMudou = demanda !== a.demanda_diretor;
       // Demanda de entidade fora da subordinação ao Diretor: nome livre; `null` remove a marcação.
@@ -866,12 +869,14 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       if (prazoMudou && !pode.pode_mudar_prazo) throw falha(409, 'O prazo só muda enquanto a ação está em curso (não concluída nem arquivada).');
       const mudou = [titulo !== a.titulo && 'título', (detalhe || null) !== (a.detalhe || null) && 'detalhamento',
         prazoMudou && `prazo (de ${br(a.prazo)} para ${br(prazo)})`,
+        desvincular && 'ação desvinculada do direcionamento do Diretor (deixou de ser demanda do Diretor)',
         demandaMudou && (demanda ? 'demanda do Diretor sinalizada pela seção' : 'marcação de demanda do Diretor removida'),
         externoMudou && (externo ? `demanda de ${externo} (fora da subordinação ao Diretor)` : 'marcação de demanda externa removida'),
         interna !== a.interna && 'ação passou a ser visível ao Diretor'].filter(Boolean);
       if (mudou.length) {
         await db.transaction(async () => {
           await run('update acoes set titulo = ?, detalhe = ?, prazo = ?, demanda_diretor = ?, interna = ?, demandante_externo = ? where id = ? and empresa_id = ?', titulo, detalhe, prazo, demanda, interna, externo, a.id, empresaAtual());
+          if (desvincular) await run('update acoes set diretriz_id = null where id = ? and empresa_id = ?', a.id, empresaAtual());
           // Toda mudança de prazo guarda o anterior; prazo_original continua sendo o primeiro.
           if (prazoMudou) {
             await run(`insert into acao_prazos (acao_id, prazo_anterior, prazo_novo, origem, alterado_em, alterado_por)
