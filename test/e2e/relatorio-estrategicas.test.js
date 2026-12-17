@@ -79,7 +79,7 @@ test('Diretor gera o relatório das estratégicas em PDF e Word, sem as ações 
     const c = l.querySelector('input').getBoundingClientRect(), t = l.querySelector('span').getBoundingClientRect();
     return Math.abs((c.top + c.height / 2) - (t.top + t.height / 2)) < 6 && c.right <= t.left + 1 && c.left - document.querySelector('dialog[open] form').getBoundingClientRect().left < 60;
   }));
-  assert.deepEqual(alinhadas, [true, true, true], 'as três opções têm a caixa à esquerda do texto, na mesma linha');
+  assert.deepEqual(alinhadas, [true, true], 'as duas opções têm a caixa à esquerda do texto, na mesma linha');
   const axe = fs.readFileSync(app.caminhoAxe, 'utf8');
   await p.evaluate(axe);
   const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations.map((x) => `${x.id}: ${x.nodes[0].html.slice(0, 80)}`));
