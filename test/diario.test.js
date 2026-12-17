@@ -135,6 +135,7 @@ test('retificar: o novo registro aponta o anterior, que passa a constar como ret
   assert.equal(d.diario.find((x) => x.id === errado).retificado, true);
   assert.equal(d.diario.find((x) => x.id === certo.id).retificado, false);
   const outra = (await call(BRUNO_COF, 'POST', '/acoes', { titulo: 'Outra', prazo: '2026-12-31' })).data.id;
+  await call(BRUNO_COF, 'PATCH', `/acoes/${outra}`, { status: 'em_andamento' });
   assert.equal((await registrar(BRUNO_COF, { texto: 'x', retifica_id: errado }, outra)).status, 404, 'só retifica registro da mesma ação');
   void acao;
 });
@@ -238,10 +239,13 @@ test('GET /diario: "meu" traz o que a pessoa registrou; "secao" traz o de todos 
 });
 
 test('depois de concluída, a ação não recebe tempo nem registro no diário; reabrir libera de novo', async (t) => {
-  const { call, acao, t1, detalhe, registrar } = await demo(t);
+  const { call, acao, t1, t2, detalhe, registrar } = await demo(t);
   assert.equal((await call(BRUNO_COF, 'PATCH', `/acoes/${acao}`, { status: 'em_andamento' })).status, 200);
   assert.equal((await call(BRUNO_COF, 'POST', `/acoes/${acao}/tempo`, { minutos: 30 })).status, 201);
   assert.equal((await registrar(BRUNO_COF, { texto: 'Antes de concluir.', tarefa_id: t1 })).status, 201);
+  assert.equal((await call(BRUNO_COF, 'PATCH', `/acoes/${acao}`, { status: 'concluida' })).status, 409, 'tarefa em aberto impede concluir');
+  await call(BRUNO_COF, 'PATCH', `/acoes/${acao}/checklist/${t1}`, { concluido: true });
+  await call(BRUNO_COF, 'PATCH', `/acoes/${acao}/checklist/${t2}`, { concluido: true });
   assert.equal((await call(BRUNO_COF, 'PATCH', `/acoes/${acao}`, { status: 'concluida' })).status, 200);
 
   const c = await detalhe(BRUNO_COF);
@@ -278,10 +282,12 @@ test('quem registrou excluir o próprio registro numa tarefa sua, mesmo sem exec
 });
 
 test('o autor ainda exclui o próprio registro depois de a ação ser concluída (só encerrada ou arquivada trava)', async (t) => {
-  const { db, call, acao, t2, registrar } = await demo(t);
+  const { db, call, acao, t1, t2, registrar } = await demo(t);
   const dele = (await registrar(PAULO, { texto: 'Registro do Paulo.', tarefa_id: t2 })).data.registro.id;
   await call(BRUNO_COF, 'PATCH', `/acoes/${acao}`, { status: 'em_andamento' });
   await call(BRUNO_COF, 'POST', `/acoes/${acao}/tempo`, { minutos: 20 });
+  await call(BRUNO_COF, 'PATCH', `/acoes/${acao}/checklist/${t2}`, { concluido: true });
+  await call(BRUNO_COF, 'PATCH', `/acoes/${acao}/checklist/${t1}`, { concluido: true });
   assert.equal((await call(BRUNO_COF, 'PATCH', `/acoes/${acao}`, { status: 'concluida' })).status, 200);
   assert.equal((await call(PAULO, 'DELETE', `/acoes/${acao}/diario/${dele}`)).status, 200);
   const outro = (await db.prepare("insert into acao_diario (acao_id, tarefa_id, tipo, texto, data, criado_em, criado_por) values (?, ?, 'andamento', 'x', '2026-09-20', '2026-09-20T10:00:00', ?)").run(acao, t2, PAULO)).lastInsertRowid;

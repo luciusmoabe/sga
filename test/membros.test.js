@@ -229,7 +229,8 @@ test('trocar o responsável recomeça a validação e a ação atribuída chega 
 
   await concluir(m1, id);
   assert.equal((await call(ANA_CPE, 'GET', '/bootstrap')).data.acoes_a_validar, 1);
-  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { responsavel_id: m2 })).status, 409, 'concluída: reabra antes');
+  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { responsavel_id: m2 })).status, 200, 'concluída: o chefe ainda troca o responsável');
+  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { responsavel_id: m1 })).status, 200);
   await call(ANA_CPE, 'POST', `/acoes/${id}/validar`);
   assert.equal((await call(ANA_CPE, 'GET', '/bootstrap')).data.acoes_a_validar, 0);
   await call(m1, 'PATCH', `/acoes/${id}`, { status: 'em_andamento' });
@@ -316,7 +317,7 @@ test('demanda de entidade externa: nome obrigatório, exclusiva da demanda do Di
 
   // A ação que veio de diretriz do Diretor tem origem fixa.
   const diretriz = await doDiretor('Do Diretor');
-  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${diretriz}`, { demandante_externo: 'Órgão' })).status, 403, 'a chefe nem edita a ação do Diretor');
+  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${diretriz}`, { demandante_externo: 'Órgão' })).status, 409, 'a origem de uma diretriz é fixa, também para a chefe');
   assert.equal((await call(DIRETOR, 'PATCH', `/acoes/${diretriz}`, { demandante_externo: 'Órgão' })).status, 409, 'nem o Diretor muda a origem de uma diretriz');
 
   // Demanda externa sozinha não tem aceite do Diretor.
@@ -376,16 +377,16 @@ test('descrever: quem executa a ação a descreve depois de cadastrada, uma vez;
   const { db, call, m1, criar, detalhe, doDiretor } = await demo(t);
   const id = await doDiretor('Sem detalhe');
   assert.equal((await detalhe(ANA_CPE, id)).pode_descrever, true);
-  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { titulo: 'Outro' })).status, 403, 'título continua com o autor');
-  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { detalhe: 'Levantar os contratos.', titulo: 'Outro' })).status, 403);
+  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { titulo: 'Outro' })).status, 200, 'o chefe da seção edita também o título');
+  assert.equal((await detalhe(ANA_CPE, id)).pode_descrever, true, 'sem detalhamento, ainda pode ser descrita');
   assert.equal((await call(BRUNO_COF, 'PATCH', `/acoes/${id}`, { detalhe: 'x' })).status, 404, 'outra seção');
   await db.prepare("update acoes set apresentada_em = '2026-09-18' where id = ?").run(id);
   assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { detalhe: 'Levantar os contratos.' })).status, 200, 'vale mesmo apresentada');
   const depois = await detalhe(ANA_CPE, id);
   assert.equal(depois.detalhe, 'Levantar os contratos.');
   assert.equal(depois.pode_descrever, false);
-  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { detalhe: 'Mudou' })).status, 403, 'já descrita: só o autor');
-  assert.equal((await call(DIRETOR, 'PATCH', `/acoes/${id}`, { detalhe: 'Mudou' })).status, 409, 'apresentada: o texto não muda mais');
+  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${id}`, { detalhe: 'Mudou' })).status, 200, 'já descrita: o chefe da seção ainda edita');
+  assert.equal((await call(DIRETOR, 'PATCH', `/acoes/${id}`, { detalhe: 'Outra mudança' })).status, 409, 'apresentada: o texto não muda mais');
   // Ação do membro: o dono descreve a própria.
   const minha = (await criar(m1, 'Do membro')).id;
   assert.equal((await call(m1, 'PATCH', `/acoes/${minha}`, { detalhe: 'Texto' })).status, 200);

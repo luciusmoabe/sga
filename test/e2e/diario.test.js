@@ -184,6 +184,7 @@ test('Meu diário e Diário da seção: períodos, filtros, abrir a ação, e o 
   const prep = await preparar(t); if (!prep) return;
   const { app, acao, t1, axe } = prep;
   const acao2 = (await app.api(CHEFE_COF, 'POST', '/acoes', { titulo: 'Preparar a prestação de contas', prazo: '2026-12-31' })).dados.id;
+  await app.api(CHEFE_COF, 'PATCH', `/acoes/${acao2}`, { status: 'em_andamento' });
   await app.api(CHEFE_COF, 'POST', `/acoes/${acao}/diario`, { texto: 'Minuta enviada ao jurídico.', tarefa_id: t1, tipo: 'entrega', minutos: 45 });
   await app.api(MARINA, 'POST', `/acoes/${acao}/diario`, { texto: 'Levantei os dados do contrato.' });
   await app.api(CHEFE_COF, 'POST', `/acoes/${acao2}/diario`, { texto: 'Reuni os comprovantes.', tipo: 'observacao' });
@@ -281,6 +282,7 @@ test('Membro com uma tarefa sua: registra sobre ela e exclui o próprio registro
   // Depois de concluída, a tela não oferece registrar nem lançar tempo.
   await app.api(CHEFE_COF, 'PATCH', `/acoes/${acao}`, { status: 'em_andamento' });
   await app.api(CHEFE_COF, 'POST', `/acoes/${acao}/tempo`, { minutos: 30 });
+  for (const it of (await app.api(CHEFE_COF, 'GET', `/acoes/${acao}`)).dados.checklist) await app.api(CHEFE_COF, 'PATCH', `/acoes/${acao}/checklist/${it.id}`, { concluido: true });
   await app.api(CHEFE_COF, 'PATCH', `/acoes/${acao}`, { status: 'concluida' });
   const c = await app.abrir(CHEFE_COF, '#/minhas-acoes');
   await c.waitForSelector('article.acao', { timeout: 10000 });

@@ -83,7 +83,7 @@ test('a ação chega como nova para a subseção, não para quem demandou; cada 
   const lista = (await call(GABRIELA_IND, 'GET', '/acoes?situacao=abertas')).data.find((a) => a.id === id);
   assert.equal(lista.nova, true);
   assert.equal(lista.pode_executar, true);
-  assert.equal(lista.pode_editar, false, 'quem recebe não edita o que foi demandado');
+  assert.equal(lista.pode_editar, true, 'o chefe de quem recebe edita o texto do que foi demandado');
 
   const dirs = async (uid) => (await call(uid, 'GET', '/diretrizes')).data;
   assert.deepEqual((await dirs(ANA_CPE)).map((x) => x.id), [d.id]);

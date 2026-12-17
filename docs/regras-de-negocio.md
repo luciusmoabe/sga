@@ -20,7 +20,7 @@ Fonte: plano do projeto. **Não altere sem combinar com o Diretor.** Este texto 
 
 ### Autoria e edição
 
-O autor (chefe ou suplente que criou; a gestão, nas criadas pela gestão; o Administrador, em todas) edita título e detalhamento enquanto a ação não foi apresentada em reunião, muda o prazo enquanto está em curso e exclui só se não foi apresentada nem concluída. Ação concluída ou apresentada não é excluída por ninguém. Status, tempo, tarefas e impedimentos ficam com quem executa. Toda edição com mudança registra um comentário.
+O autor (chefe ou suplente que criou; a gestão, nas criadas pela gestão; o Administrador, em todas) edita título e detalhamento enquanto a ação não foi apresentada em reunião, muda o prazo enquanto está em curso e exclui só se não foi apresentada nem concluída. O chefe da seção (e o Administrador) edita título, detalhamento e origem de qualquer ação da seção, mesmo apresentada ou criada por outra pessoa; o prazo dela continua por pedido de novo prazo. A ação só conclui com todas as tarefas concluídas, a primeira tarefa cadastrada inicia a ação sozinha, e diário e tempo só se registram com a ação em andamento. O chefe pode trocar o responsável também de ação já concluída. Ação concluída ou apresentada não é excluída por ninguém. Status, tempo, tarefas e impedimentos ficam com quem executa. Toda edição com mudança registra um comentário.
 
 ### Prazo
 

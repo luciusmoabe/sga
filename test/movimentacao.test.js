@@ -54,9 +54,9 @@ test('tempo, comentário, checklist, impedimento e pedido de prazo contam como m
   const { db, call, envelhecer, mov } = await demo(t);
   const id = (await call(ANA_CPE, 'POST', '/acoes', { titulo: 'Ação', prazo: PRAZO })).data.id;
   const casos = [
-    ['tempo', () => call(ANA_CPE, 'POST', `/acoes/${id}/tempo`, { minutos: 20 })],
     ['comentário', () => call(DIRETOR, 'POST', `/acoes/${id}/comentarios`, { texto: 'Como está?' })],
     ['checklist', () => call(ANA_CPE, 'POST', `/acoes/${id}/checklist`, { texto: 'Item' })],
+    ['tempo', () => call(ANA_CPE, 'POST', `/acoes/${id}/tempo`, { minutos: 20 })],
     ['impedimento', () => call(ANA_CPE, 'POST', `/acoes/${id}/impedimentos`, { descricao: 'Aguardando' })],
     ['pedido de prazo', () => call(ANA_CPE, 'POST', `/acoes/${id}/pedido-prazo`, { novo_prazo: '2027-01-31', justificativa: 'Motivo' })],
   ];

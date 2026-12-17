@@ -115,7 +115,7 @@ test('encerrar gera a ata; rascunho só o chefe vê; enviada é lida por quem es
   assert.equal(enc.data.status, 'rascunho');
   assert.match(enc.data.ata_texto, /ATA DA REUNIÃO DA EQUIPE/);
   assert.match(enc.data.ata_texto, /Participantes:\n- Ana Ribeiro[^\n]*\n- Marta Lima/);
-  assert.match(enc.data.ata_texto, /Ausentes:[\s\S]*Nuno Reis/);
+  assert.doesNotMatch(enc.data.ata_texto, /Ausentes/, 'a ata não lista os ausentes');
   assert.match(enc.data.ata_texto, /Fechar o relatório \(responsável: Marta Lima\)/);
   assert.equal((await call(ANA_CPE, 'POST', `/reunioes-equipe/${id}/decisoes`, { texto: 'Tarde demais' })).status, 409, 'encerrada');
 

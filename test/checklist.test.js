@@ -76,14 +76,16 @@ test('o chefe adiciona, marca, edita e exclui itens do checklist; a contagem apa
   assert.equal(depois.checklist_feitos, 0);
 });
 
-test('checklist não muda o status nem afeta a regra de concluir (que continua exigindo tempo)', async (t) => {
+test('a primeira tarefa inicia a ação; concluir exige tarefas feitas e tempo', async (t) => {
   const { call, chefes, nova } = await demo(t);
   const c = chefes[0];
   const id = await nova(c);
-  await call(c.id, 'POST', `/acoes/${id}/checklist`, { texto: 'Item 1' });
-  await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'em_andamento' });
+  const item1 = await call(c.id, 'POST', `/acoes/${id}/checklist`, { texto: 'Item 1' });
+  assert.equal((await call(c.id, 'GET', `/acoes/${id}`)).data.status, 'em_andamento', 'cadastrar a primeira tarefa inicia a ação');
   const item = await call(c.id, 'POST', `/acoes/${id}/checklist`, { texto: 'Item 2' });
   await call(c.id, 'PATCH', `/acoes/${id}/checklist/${item.data.id}`, { concluido: true });
+  assert.equal((await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'concluida' })).status, 409, 'tarefa em aberto impede concluir');
+  await call(c.id, 'PATCH', `/acoes/${id}/checklist/${item1.data.id}`, { concluido: true });
   // Ambos os itens marcados, mas sem tempo registrado: continua recusando concluir.
   await call(c.id, 'PATCH', `/acoes/${id}/checklist/999999999`, {}); // no-op, não deveria quebrar nada
   const acaoAntes = (await call(c.id, 'GET', `/acoes/${id}`)).data;
@@ -115,7 +117,7 @@ test('ação encerrada não aceita mais mudanças no checklist; excluir a ação
   const c = chefes[0];
   const id = await nova(c);
   const item = await call(c.id, 'POST', `/acoes/${id}/checklist`, { texto: 'Item' });
-  await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'em_andamento' });
+  await call(c.id, 'PATCH', `/acoes/${id}/checklist/${item.data.id}`, { concluido: true });
   await call(c.id, 'POST', `/acoes/${id}/tempo`, { minutos: 5 });
   await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'concluida' });
   await db.prepare('update acoes set demanda_diretor = 1 where id = ?').run(id); // só a demanda do Diretor pede o aceite dele
@@ -187,4 +189,49 @@ test('excluir usuário responsável por tarefa é recusado', async (t) => {
   const r = await call(ADMIN, 'DELETE', '/usuarios/9');
   assert.equal(r.status, 409);
   assert.match(r.data.erro, /tarefas sob sua responsabilidade/);
+});
+
+test('tarefas iniciam a ação ao serem cadastradas (uma a uma, em lista colada ou na criação); sem tarefa, diário e tempo esperam o início', async (t) => {
+  const { call, chefes } = await demo(t);
+  const c = chefes[0];
+  const status = async (id) => (await call(c.id, 'GET', `/acoes/${id}`)).data.status;
+  const criar = async (corpo = {}) => (await call(c.id, 'POST', '/acoes', { titulo: 'Ação', prazo: '2026-12-31', ...corpo })).data.id;
+
+  const semTarefa = await criar();
+  assert.equal(await status(semTarefa), 'a_fazer');
+  const diario = await call(c.id, 'POST', `/acoes/${semTarefa}/diario`, { texto: 'Algo' });
+  assert.equal(diario.status, 409);
+  assert.match(diario.data.erro, /em andamento/);
+  assert.equal((await call(c.id, 'POST', `/acoes/${semTarefa}/tempo`, { minutos: 10 })).status, 409);
+  assert.equal((await call(c.id, 'GET', `/acoes/${semTarefa}`)).data.pode_registrar_diario, false);
+
+  const lote = await criar();
+  await call(c.id, 'POST', `/acoes/${lote}/checklist/lote`, { itens: [{ texto: 'A' }, { texto: 'B' }] });
+  assert.equal(await status(lote), 'em_andamento');
+  assert.equal((await call(c.id, 'POST', `/acoes/${lote}/diario`, { texto: 'Agora vai' })).status, 201);
+
+  const comTarefas = await criar({ tarefas: ['Primeira'] });
+  assert.equal(await status(comTarefas), 'em_andamento');
+
+  // Ação já bloqueada ou concluída não volta para "em andamento" por ganhar tarefa.
+  const bloqueada = await criar();
+  await call(c.id, 'PATCH', `/acoes/${bloqueada}`, { status: 'em_andamento' });
+  await call(c.id, 'POST', `/acoes/${bloqueada}/impedimentos`, { descricao: 'Parada', bloquear: true });
+  await call(c.id, 'POST', `/acoes/${bloqueada}/checklist`, { texto: 'Item' });
+  assert.equal(await status(bloqueada), 'bloqueada');
+});
+
+test('não conclui com tarefa em aberto: marque todas ou exclua a desnecessária', async (t) => {
+  const { call, chefes, nova } = await demo(t);
+  const c = chefes[0];
+  const id = await nova(c);
+  const i1 = (await call(c.id, 'POST', `/acoes/${id}/checklist`, { texto: 'Feita' })).data.id;
+  const i2 = (await call(c.id, 'POST', `/acoes/${id}/checklist`, { texto: 'Dispensável' })).data.id;
+  await call(c.id, 'POST', `/acoes/${id}/tempo`, { minutos: 10 });
+  await call(c.id, 'PATCH', `/acoes/${id}/checklist/${i1}`, { concluido: true });
+  const recusa = await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'concluida' });
+  assert.equal(recusa.status, 409);
+  assert.match(recusa.data.erro, /1 tarefa não concluída/);
+  await call(c.id, 'DELETE', `/acoes/${id}/checklist/${i2}`);
+  assert.equal((await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'concluida' })).status, 200);
 });

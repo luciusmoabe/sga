@@ -62,7 +62,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       if (user.perfil === 'membro' && !a.pode_executar) {
         const tem = comTarefaDele.has(a.id);
         // O membro com tarefa sua nesta ação registra o andamento dessa tarefa (a tela só oferece as dele).
-        return { ...a, ...SEM_PERMISSOES, pode_comentar: tem, pode_registrar_diario: tem && !a.encerrada && !a.arquivada && a.status !== 'concluida', somente_leitura: !tem };
+        return { ...a, ...SEM_PERMISSOES, pode_comentar: tem, pode_registrar_diario: tem && !a.encerrada && !a.arquivada && a.status !== 'concluida' && a.status !== 'a_fazer', somente_leitura: !tem };
       }
       return { ...a, somente_leitura: false };
     });
@@ -85,6 +85,8 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     };
     next();
   });
+  /** Cadastrar uma tarefa já é trabalho começado: a ação que estava "a fazer" passa sozinha a "em andamento". */
+  const iniciarPelaTarefa = (acaoId, quando) => run(`update acoes set status = 'em_andamento', iniciada_em = coalesce(iniciada_em, ?) where id = ? and empresa_id = ? and status = 'a_fazer'`, quando, acaoId, empresaAtual());
   const limiteParada = () => addDays(hoje(), -(DIAS_SEM_MOVIMENTO - 1)); // movimentada antes deste dia = parada há 7+ dias
 
   // ---------- Ações recebidas e ciência (acoes.recebida_em, acao_vistas) ----------
@@ -331,19 +333,21 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
   // em curso (sempre guardando o anterior em acao_prazos); exclui só se ela não foi apresentada nem concluída.
   const permissoes = (user, a) => {
     const autor = ehAutor(user, a);
+    // O chefe da seção edita por completo qualquer ação dela, também as que outra pessoa criou ou que já foram apresentadas em reunião.
+    const gestor = executa(user, a) && ['chefe', 'administrador'].includes(user.perfil);
     const emCurso = !a.encerrada && !a.arquivada && a.status !== 'concluida';
     return {
-      pode_editar: autor && !a.encerrada && !a.apresentada_em,
+      pode_editar: (gestor && !a.encerrada) || (autor && !a.encerrada && !a.apresentada_em),
       // Ação cadastrada sem detalhamento: quem a executa ou responde por ela pode descrevê-la depois, mesmo apresentada em reunião ou vinda de diretriz.
       pode_descrever: !a.detalhe && !a.encerrada && !a.arquivada && (autor || (executa(user, a) && user.perfil !== 'consulta')),
       pode_mudar_prazo: autor && emCurso,
-      pode_mudar_demanda: autor && !a.encerrada && !a.diretriz_id,
+      pode_mudar_demanda: (autor || gestor) && !a.encerrada && !a.diretriz_id,
       pode_excluir: autor && !a.encerrada && a.status !== 'concluida' && !a.apresentada_em,
       pode_executar: executa(user, a) && !a.encerrada,
-      pode_registrar_diario: executa(user, a) && !a.encerrada && !a.arquivada && a.status !== 'concluida',
+      pode_registrar_diario: executa(user, a) && !a.encerrada && !a.arquivada && a.status !== 'concluida' && a.status !== 'a_fazer',
       pode_comentar: user.perfil !== 'consulta' && (user.perfil !== 'membro' || executa(user, a)),
       // Atribuir a ação a alguém da seção: o chefe e o Administrador, enquanto ela está em curso.
-      pode_atribuir: (user.perfil === 'administrador' || (user.perfil === 'chefe' && !!user.secao_id)) && emCurso,
+      pode_atribuir: (user.perfil === 'administrador' || (user.perfil === 'chefe' && !!user.secao_id)) && !a.encerrada && !a.arquivada,
       // Aceitar ou devolver a ação que o chefe direcionou às subseções, depois de concluída: só quem demandou (a seção dele).
       pode_aceitar_demanda: demandanteDe(user, a) && validacaoDe(a).aguardando_validacao === 'demandante',
       // Validar (ou devolver) a etapa do chefe: na cadeia, só o chefe da seção que está na vez; sem cadeia, o chefe com acesso à ação.
@@ -661,6 +665,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       secaoId, titulo, detalhe, b.prazo, b.prazo, prioridade, interna, quando, req.user.id, demanda, recebida, responsavel, atribuidoPor, atribuidaEm, externo, esforco, empresaAtual(),
     )).lastInsertRowid;
     for (const [i, t] of tarefasNovas.entries()) await run('insert into acao_checklist (acao_id, texto, ordem, criado_em, criado_por) values (?,?,?,?,?)', id, t, i + 1, quando, req.user.id);
+    if (tarefasNovas.length) await iniciarPelaTarefa(id, quando);
     const nomeResp = responsavel ? (await q1('select nome from usuarios where id = ? and empresa_id = ?', responsavel, empresaAtual())).nome : null;
     await run(
       'insert into acao_comentarios (acao_id, usuario_id, texto, criado_em) values (?,?,?,?)',
@@ -805,7 +810,8 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     // Descrever uma ação que ainda não tem detalhamento é permitido também a quem a executa (só o texto novo, sem mexer no resto).
     const soDescricao = edicao && Object.keys(b).every((k) => k === 'detalhe' || !['titulo', 'prazo', 'demanda_diretor', 'demandante_externo'].includes(k))
       && permissoes(req.user, a).pode_descrever;
-    if (edicao && !autor && !soDescricao) throw falha(403, NAO_GERE);
+    const gestor = executa(req.user, a) && ['chefe', 'administrador'].includes(req.user.perfil);
+    if (edicao && !autor && !gestor && !soDescricao) throw falha(403, NAO_GERE);
     if (b.status !== undefined || ((b.prioridade !== undefined || b.esforco !== undefined) && !autor)) await chefeGere(req.user, a);
     if (a.encerrada) throw falha(409, 'Esta ação já foi encerrada {topo:pelo}.');
 
@@ -813,11 +819,13 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     // recomeça a validação do chefe, que depende de quem executa.
     if ('responsavel_id' in b) {
       if (!(req.user.perfil === 'administrador' || (req.user.perfil === 'chefe' && req.user.secao_id))) throw falha(403, 'Só o chefe da seção atribui a ação a outra pessoa.');
-      if (a.arquivada || a.status === 'concluida') throw falha(409, 'Só dá para mudar o responsável de uma ação em curso. Reabra a ação antes.');
+      if (a.arquivada) throw falha(409, 'Ação arquivada não muda de responsável. Desarquive a ação antes.');
       const rid = (await escolherResponsavel(a.secao_id, b.responsavel_id)) ?? null;
       if (rid !== (a.responsavel_id ?? null)) {
         const at = atribuicao(req.user, rid, agoraISO());
         await db.transaction(async () => {
+          // Ação já concluída: a cadeia de aprovação depende de quem executou, então recomeça com o novo responsável.
+          if (a.status === 'concluida') await refazerAprovacoes({ ...a, responsavel_id: rid }, true);
           await run('update acoes set responsavel_id = ?, atribuido_por = ?, atribuida_em = ?, validada_chefe_em = null, validada_chefe_por = null where id = ? and empresa_id = ?',
             rid, at.atribuido_por, at.atribuida_em, a.id, empresaAtual());
           const novoNome = rid ? (await q1('select nome from usuarios where id = ? and empresa_id = ?', rid, empresaAtual())).nome : null;
@@ -854,6 +862,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       if (textoMudou && !pode.pode_editar && !soDescreveu) {
         throw falha(409, 'Esta ação já foi apresentada em reunião: o título e o detalhamento não mudam mais. O prazo ainda pode ser alterado.');
       }
+      if (prazoMudou && !autor) throw falha(403, 'O prazo de uma ação criada por outra pessoa só muda por pedido de novo prazo.');
       if (prazoMudou && !pode.pode_mudar_prazo) throw falha(409, 'O prazo só muda enquanto a ação está em curso (não concluída nem arquivada).');
       const mudou = [titulo !== a.titulo && 'título', (detalhe || null) !== (a.detalhe || null) && 'detalhamento',
         prazoMudou && `prazo (de ${br(a.prazo)} para ${br(prazo)})`,
@@ -890,6 +899,10 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       if (!STATUS_OK.has(novo)) throw falha(400, 'Status inválido.');
       if (novo !== a.status) {
         if (!TRANSICOES[a.status].includes(novo)) throw falha(409, 'Essa mudança de status não é permitida a partir do status atual.');
+        if (novo === 'concluida') {
+          const { n: abertas } = await q1('select count(*) as n from acao_checklist where acao_id = ? and concluido = 0', a.id);
+          if (Number(abertas) > 0) throw falha(409, `A ação tem ${abertas} tarefa${Number(abertas) === 1 ? '' : 's'} não concluída${Number(abertas) === 1 ? '' : 's'}. Marque ${Number(abertas) === 1 ? 'a tarefa como concluída' : 'todas como concluídas'} ou exclua ${Number(abertas) === 1 ? 'a que' : 'as que'} não for${Number(abertas) === 1 ? '' : 'em'} necessária${Number(abertas) === 1 ? '' : 's'} antes de concluir a ação.`);
+        }
         if (novo === 'concluida' && a.tempo_total <= 0) throw falha(422, 'Informe o tempo gasto, em minutos, antes de concluir a ação.');
         await db.transaction(async () => {
           // Mudar o status recomeça a validação do chefe: ela vale para a conclusão que ele viu.
@@ -921,6 +934,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     await chefeGere(req.user, a);
     if (a.encerrada) throw falha(409, 'Esta ação já foi encerrada {topo:pelo}.');
     if (a.status === 'concluida' || a.arquivada) throw falha(409, 'Ação concluída ou arquivada não recebe mais tempo. Reabra a ação para continuar a registrar.');
+    if (a.status === 'a_fazer') throw falha(409, 'Só dá para lançar tempo em uma ação em andamento. Inicie a ação (ou cadastre uma tarefa nela) e lance de novo.');
     const minutos = Number(req.body?.minutos);
     if (!Number.isInteger(minutos) || minutos <= 0 || minutos > 1440) throw falha(400, 'Informe o tempo em minutos inteiros, entre 1 e 1440.');
     const data = req.body?.data || hoje();
@@ -1094,6 +1108,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
         throw falha(403, 'Você registra o andamento das ações que executa; quem tem uma tarefa sua nela registra sobre essa tarefa.');
       }
       if (a.encerrada || a.arquivada || a.status === 'concluida') throw falha(409, 'Ação concluída, encerrada ou arquivada não recebe registros no diário. Reabra a ação para continuar.');
+      if (a.status === 'a_fazer') throw falha(409, 'Só dá para registrar o andamento de uma ação em andamento. Inicie a ação (ou cadastre uma tarefa nela) e registre de novo.');
       if (minutos !== null && !executor) throw falha(403, 'O tempo é registrado por quem executa a ação.');
       if (b.concluir_tarefa) {
         if (!tarefa) throw falha(400, 'Escolha a tarefa que será concluída.');
@@ -1216,6 +1231,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     const ordem = (await q1('select coalesce(max(ordem), 0) + 1 o from acao_checklist where acao_id = ?', a.id)).o;
     const iid = (await run('insert into acao_checklist (acao_id, texto, ordem, criado_em, criado_por, data, responsavel_id) values (?,?,?,?,?,?,?)',
       a.id, t, ordem, agoraISO(), req.user.id, data, responsavel)).lastInsertRowid;
+    await iniciarPelaTarefa(a.id, agoraISO());
     res.status(201);
     // Quem chegou até aqui já passou pela conferência de permissão (e a ação não está encerrada): a tarefa devolvida pode ser marcada. Sem isto a
     // tela a desenhava com a caixa desabilitada até a ficha ser reaberta.
@@ -1240,6 +1256,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
         novos.push((await run('insert into acao_checklist (acao_id, texto, ordem, criado_em, criado_por, concluido, concluido_em, concluido_por) values (?,?,?,?,?,?,?,?)',
           a.id, i.texto, ++ordem, quando, req.user.id, i.concluido ? 1 : 0, i.concluido ? quando : null, i.concluido ? req.user.id : null)).lastInsertRowid);
       }
+      await iniciarPelaTarefa(a.id, quando);
       return novos;
     });
     res.status(201);
