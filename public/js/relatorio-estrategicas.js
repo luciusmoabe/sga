@@ -17,8 +17,9 @@ export const LIMITE_PROXIMOS = 10;
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const pct = (parte, total) => (total ? Math.round((parte / total) * 100) : 0);
-const estaConcluida = (a) => a.status === 'concluida' || !!a.encerrada;
-const estaAberta = (a) => !estaConcluida(a) && !a.arquivada;
+// Arquivada é uma ação já concluída (ou encerrada) guardada fora das listas: continua sendo conclusão e entra no relatório.
+const estaConcluida = (a) => a.status === 'concluida' || !!a.encerrada || !!a.arquivada;
+const estaAberta = (a) => !estaConcluida(a);
 
 /** Lista de ações na ordem do relatório: o que exige mais atenção primeiro (vermelho, amarelo, verde), depois por prazo; concluídas ao fim. */
 export function ordenarParaRelatorio(itens) {
@@ -43,7 +44,7 @@ export function ordenarParaRelatorio(itens) {
 export function montarRelatorioEstrategicas(acoes, opcoes = {}) {
   const { hoje, geradoEm, escopo = 'Todas as seções', incluirConcluidas = true, termos = {} } = opcoes;
   if (!hoje) throw new Error('Informe a data de hoje (`hoje`).');
-  const considerar = (acoes || []).filter((a) => a.estrategica && !a.arquivada && (incluirConcluidas || !estaConcluida(a)));
+  const considerar = (acoes || []).filter((a) => a.estrategica && (incluirConcluidas || !estaConcluida(a)));
   const itens = ordenarParaRelatorio(considerar.map((acao) => ({ acao, rel: montarRelatorioAcao(acao, { hoje, geradoEm, termos }) })));
   const abertas = itens.filter((i) => estaAberta(i.acao));
   const concluidas = itens.filter((i) => estaConcluida(i.acao));
