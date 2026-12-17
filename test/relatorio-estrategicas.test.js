@@ -14,11 +14,12 @@ const acao = (o = {}) => ({
 });
 const montar = (lista, o = {}) => montarRelatorioEstrategicas(lista, { hoje: HOJE, ...o });
 
-test('só entram ações com a estrela: as comuns e as arquivadas ficam de fora', () => {
-  const r = montar([acao(), acao({ estrategica: false }), acao({ arquivada: true })]);
-  assert.equal(r.indicadores.total, 1);
-  assert.equal(r.fichas.length, 1);
-  assert.equal(r.quadro.length, 1);
+test('só entram ações com a estrela: as comuns ficam de fora; as concluídas, mesmo arquivadas, entram', () => {
+  const r = montar([acao(), acao({ estrategica: false }), acao({ id: 2, status: 'concluida', arquivada: true, concluida_em: '2026-09-01T10:00:00' })]);
+  assert.equal(r.indicadores.total, 2);
+  assert.equal(r.indicadores.concluidas, 1);
+  assert.equal(r.fichas.length, 2);
+  assert.equal(r.quadro.length, 2);
 });
 
 test('indicadores: concluídas, em curso, atrasadas, bloqueadas, vencem em breve e sem movimento', () => {
