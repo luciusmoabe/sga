@@ -82,8 +82,8 @@ test('marcação de origem funciona após reunião e compartilha ações interna
   assert.equal((await call(ADMIN, 'PATCH', `/acoes/${interna}`, { demanda_diretor: true })).status, 200);
   const diretriz = (await call(DIRETOR, 'POST', '/diretrizes', { titulo: 'Demanda automática', prazo: PRAZO, destino: 'especificos', secoes: [CPE] })).data;
   const automatica = await db.prepare('select id from acoes where diretriz_id = ?').get(diretriz.id);
-  assert.equal((await call(ADMIN, 'GET', `/acoes/${automatica.id}`)).data.pode_mudar_demanda, false);
-  assert.equal((await call(ADMIN, 'PATCH', `/acoes/${automatica.id}`, { demanda_diretor: false })).status, 409);
+  assert.equal((await call(ADMIN, 'GET', `/acoes/${automatica.id}`)).data.pode_mudar_demanda, true, 'quem gere a seção pode desvincular');
+  assert.equal((await call(ADMIN, 'PATCH', `/acoes/${automatica.id}`, { demanda_diretor: true })).status, 409, 'marcar de novo segue recusado');
   assert.equal((await call(ANA_CPE, 'GET', `/acoes/${automatica.id}`)).data.demandada_diretor, true);
 });
 
@@ -267,4 +267,24 @@ test('a lista de direcionamentos traz as seções de cada um, inclusive depois d
   const [doCof] = await db.prepare('select id from acoes where diretriz_id = ? and secao_id = ?').all(d.data.id, COF);
   await call(DIRETOR, 'POST', `/acoes/${doCof.id}/redirecionar`, { secao_id: 3 });
   assert.deepEqual(await siglas(), ['CPE', 'CGP']);
+});
+
+test('o chefe retira a marcação de demanda do Diretor de uma ação de diretriz: ela se desvincula do direcionamento', async (t) => {
+  const { db, call } = await demo(t);
+  const d = await call(DIRETOR, 'POST', '/diretrizes', { titulo: 'Integração', prazo: PRAZO, destino: 'especificos', secoes: [CPE, COF] });
+  const [minha] = await db.prepare('select id from acoes where diretriz_id = ? and secao_id = ?').all(d.data.id, CPE);
+  const [outra] = await db.prepare('select id from acoes where diretriz_id = ? and secao_id = ?').all(d.data.id, COF);
+  const antes = (await call(ANA_CPE, 'GET', `/acoes/${minha.id}`)).data;
+  assert.equal(antes.demandada_diretor, true);
+  assert.equal(antes.pode_mudar_demanda, true, 'o chefe da seção pode retirar a marcação');
+  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${minha.id}`, { demanda_diretor: true })).status, 409, 'marcar de novo uma ação de diretriz segue recusado');
+
+  assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${minha.id}`, { demanda_diretor: false })).status, 200);
+  const depois = (await call(ANA_CPE, 'GET', `/acoes/${minha.id}`)).data;
+  assert.equal(depois.demandada_diretor, false);
+  assert.equal(depois.diretriz_id, null);
+  assert.ok(depois.comentarios.some((c) => /desvinculada do direcionamento/.test(c.texto)), 'fica no histórico');
+  // As outras seções do mesmo direcionamento não mudam, e o chefe delas não mexe na ação desta.
+  assert.equal((await db.prepare('select diretriz_id from acoes where id = ?').get(outra.id)).diretriz_id, d.data.id);
+  assert.equal((await call(BRUNO_COF, 'PATCH', `/acoes/${minha.id}`, { demanda_diretor: true })).status, 404);
 });
