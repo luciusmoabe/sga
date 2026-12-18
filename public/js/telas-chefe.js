@@ -47,6 +47,7 @@ const selosDaAcao = (a) => {
     [a.checklist_total ? 10 : null, `<span class="pilula" title="Tarefas feitas">☑ ${a.checklist_feitos}/${a.checklist_total}</span>`],
     [a.responsavel_nome ? 11 : null, `<span class="pilula" title="Responsável pela execução">Responsável: ${esc(a.responsavel_nome)}</span>`],
     [a.arquivada ? 12 : null, '<span class="pilula enc">Arquivada</span>'],
+    [a.encerrada ? 12 : null, '<span class="pilula enc" title="Concluída e aceita por quem demandou: não muda mais">Encerrada</span>'],
     [a.apresentada ? 13 : null, '<span class="pilula" title="Título e detalhamento não mudam mais; o prazo pode ser alterado">Apresentada em reunião</span>'],
   ].filter(([peso, html]) => peso !== null && html).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
   const MAX = 3;
@@ -310,9 +311,10 @@ export async function minhasAcoes(raiz) {
   // da Diretoria Adjunta, que enxerga todas as seções, restringe a tela à própria seção.
   // `minhas=1`: junto com a seção, as ações atribuídas a mim que estão na seção-mãe (fora da minha árvore).
   const daSecao = `&secao=${est.user.secao_id}&minhas=1`;
+  // As encerradas (concluídas e aceitas por quem demandou) ficam junto das concluídas, com a etiqueta "Encerrada" no cartão.
   const buscar = () => Promise.all([
     get(`/acoes?situacao=abertas${daSecao}`),
-    get(`/acoes?situacao=concluidas${daSecao}`),
+    Promise.all([get(`/acoes?situacao=concluidas${daSecao}`), get(`/acoes?situacao=encerradas${daSecao}`)]).then(([c, e]) => [...c, ...e]),
     get(`/acoes?situacao=arquivadas${daSecao}`),
   ]);
   let [abertasT, conclT, arqT] = await buscar();
@@ -432,7 +434,7 @@ export async function minhasAcoes(raiz) {
         ${a.detalhe ? `<p class="acao-detalhe">${esc(a.detalhe)}</p>` : ''}
         ${!a.arquivada && a.pode_executar ? `
           <div class="segmento" role="group" aria-label="Status da ação">${Object.entries(STATUS).map(([k, v]) =>
-            `<button type="button" data-status="${k}" aria-pressed="${a.status === k}" ${a.status !== k && !TRANSICOES[a.status].includes(k) ? 'disabled' : ''}>${v}</button>`).join('')}</div>
+            `<button type="button" data-status="${k}" aria-pressed="${a.status === k}" ${a.status !== k && (!TRANSICOES[a.status].includes(k) || (k === 'a_fazer' && a.checklist_feitos > 0) || a.encerrada) ? 'disabled' : ''}>${v}</button>`).join('')}</div>
           <div class="tempo-linha"><span>Tempo gasto <b class="num">${fmtMin(a.tempo_total)}</b></span>
             ${a.status === 'concluida' ? '<span class="suave pequeno">Ação concluída: não recebe mais tempo nem andamento. Reabra para continuar.</span>' : `<input type="number" min="1" max="1440" step="1" inputmode="numeric" placeholder="minutos" aria-label="Minutos gastos" data-min>
             <button type="button" class="btn btn-sec btn-mini" data-tempo aria-label="Registrar tempo gasto">Registrar</button>`}</div>
@@ -570,6 +572,7 @@ export async function minhasAcoes(raiz) {
   const mudarStatus = async (a, novo, foco, aoMudar) => {
     if (a.status === novo) return false;
     if (!(TRANSICOES[a.status] || []).includes(novo)) { toast(`Uma ação "${STATUS[a.status]}" não vai direto para "${STATUS[novo]}".`, 'erro'); return false; }
+    if (novo === 'a_fazer' && a.checklist_feitos > 0) { toast('Uma ação com tarefas concluídas não volta para "a fazer".', 'erro'); return false; }
     if (novo === 'a_fazer' && a.tempo_total > 0) {
       const ok = await confirmar({
         titulo: 'Voltar para "a fazer"',

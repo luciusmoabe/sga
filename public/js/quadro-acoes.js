@@ -33,7 +33,7 @@ export function reposicionar(ids, id, antesDe = null) {
 }
 
 /** Para onde a ação pode ir (a própria coluna fica de fora). Quem não executa a ação não a move. */
-export const destinosDe = (a) => (a.pode_executar && !a.arquivada ? (TRANSICOES[a.status] || []) : []);
+export const destinosDe = (a) => (a.pode_executar && !a.arquivada && !a.encerrada ? (TRANSICOES[a.status] || []).filter((s) => s !== 'a_fazer' || !(a.checklist_feitos > 0)) : []);
 
 /**
  * HTML do quadro. `ajudas`: { esc, br, estrela, selos } vindas da tela (o módulo não importa a interface).

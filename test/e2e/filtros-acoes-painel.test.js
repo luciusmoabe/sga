@@ -26,7 +26,8 @@ test('Painel de filtros: escolhe, mostra as etiquetas e as contagens, filtra por
 
   const abertas = (await app.api(CHEFE_CPE, 'GET', '/acoes?situacao=abertas&secao=1&minhas=1')).dados;
   const concluidas = (await app.api(CHEFE_CPE, 'GET', '/acoes?situacao=concluidas&secao=1&minhas=1')).dados;
-  const todas = [...abertas, ...concluidas]; // a aba "Todas ativas" mostra as abertas e as concluídas
+  const encerradas = (await app.api(CHEFE_CPE, 'GET', '/acoes?situacao=encerradas&secao=1&minhas=1')).dados;
+  const todas = [...abertas, ...concluidas, ...encerradas]; // a aba "Todas ativas" mostra as abertas, as concluídas e as encerradas
   const daMarina = todas.filter((a) => a.responsavel_id === 31);
   assert.equal(daMarina.length, 2);
 
