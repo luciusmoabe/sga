@@ -440,7 +440,7 @@ label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 5px
 .estrela-acao { color: var(--estrela, #b45309); font-size: 1.4em; line-height: 1; margin-right: 4px; vertical-align: -0.08em; }
 body.tv .estrela-acao { color: #f4c75a; }
 .pilula.prio-alta{ background: var(--vermelho-bg); color: var(--vermelho); }
-.pilula.enc      { background: var(--line); color: var(--muted); }
+.pilula.enc      { background: var(--line); color: #3f4f43; } /* contraste ≥ 4,5:1 sobre --line */
 .pilula.prio-media { background: var(--pale); color: var(--muted); }
 .pilula.prio-baixa { background: var(--pale); color: var(--muted); }
 .pilula.diretor    { background: var(--verde-bg); color: var(--verde); font-weight: 700; border: 1px solid rgba(46, 122, 74, 0.25); }

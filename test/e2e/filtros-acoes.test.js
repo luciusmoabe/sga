@@ -13,12 +13,14 @@ test('Minhas ações: busca, atalhos com contagem, limpar, ordenação lembrada 
   const axe = fs.readFileSync(app.caminhoAxe, 'utf8');
   const todas = (await app.api(CHEFE_COF, 'GET', '/acoes?situacao=abertas')).dados;
   assert.equal(todas.length, 2, 'o chefe do COF começa com 2 ações abertas (dados de demonstração)');
+  // "Todas ativas" também lista as concluídas e as encerradas.
+  const total = todas.length + (await app.api(CHEFE_COF, 'GET', '/acoes?situacao=concluidas')).dados.length + (await app.api(CHEFE_COF, 'GET', '/acoes?situacao=encerradas')).dados.length;
   const atrasadas = todas.filter((a) => a.atrasada).length;
   const novas = todas.filter((a) => a.nova).length;
 
   const p = await app.abrir(CHEFE_COF, '#/minhas-acoes');
   await p.waitForSelector('article.acao');
-  assert.equal((await titulos(p)).length, 2);
+  assert.equal((await titulos(p)).length, total);
   assert.equal(await resultado(p), null, 'sem filtro, não há linha de resultado');
   // Atalhos só aparecem para o que existe, com a contagem.
   assert.match((await chip(p, 'atrasadas')).texto, new RegExp(`Atrasadas ${atrasadas}`));
@@ -32,7 +34,7 @@ test('Minhas ações: busca, atalhos com contagem, limpar, ordenação lembrada 
   assert.equal(await p.evaluate(() => document.activeElement.id), 'ma-busca', 'a busca continua com o foco');
   assert.equal(await p.$eval('#ma-busca', (i) => i.value), 'PLANO', 'o texto digitado não se perde');
   assert.match((await titulos(p))[0], /plano de trabalho/i);
-  assert.match(await resultado(p), /Mostrando 1 de 2/);
+  assert.match(await resultado(p), new RegExp(`Mostrando 1 de ${total}`));
   assert.match(await p.$eval('[data-aba="ativas"]', (b) => b.textContent), /Todas ativas \(1\)/, 'as abas mostram a contagem filtrada');
 
   // Sem resultado: mensagem própria, com como sair.
@@ -43,7 +45,7 @@ test('Minhas ações: busca, atalhos com contagem, limpar, ordenação lembrada 
 
   // Esc limpa a busca.
   await p.keyboard.press('Escape');
-  await p.waitForFunction(() => document.querySelectorAll('article.acao').length === 2, { timeout: 4000 });
+  await p.waitForFunction((n) => document.querySelectorAll('article.acao').length === n, { timeout: 4000 }, total);
   assert.equal(await p.$eval('#ma-busca', (i) => i.value), '');
 
   // Atalho: marca, filtra, mostra "Limpar filtros" e passa no axe com o estado marcado.
@@ -55,13 +57,14 @@ test('Minhas ações: busca, atalhos com contagem, limpar, ordenação lembrada 
   const violacoes = await p.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations.map((v) => `${v.id}: ${v.nodes[0].target}`));
   assert.deepEqual(violacoes, [], 'Minhas ações com filtros sem violações de acessibilidade');
   await p.click('[data-limpar]');
-  await p.waitForFunction(() => document.querySelectorAll('article.acao').length === 2);
+  await p.waitForFunction((n) => document.querySelectorAll('article.acao').length === n, {}, total);
   assert.equal(await resultado(p), null);
 
   // A ordem escolhida é lembrada neste navegador.
-  const esperada = [...todas].sort((x, y) => y.criada_em.localeCompare(x.criada_em) || y.id - x.id).map((a) => a.titulo);
+  const lista = [...todas, ...(await app.api(CHEFE_COF, 'GET', '/acoes?situacao=concluidas')).dados, ...(await app.api(CHEFE_COF, 'GET', '/acoes?situacao=encerradas')).dados];
+  const esperada = lista.sort((x, y) => y.criada_em.localeCompare(x.criada_em) || y.id - x.id).map((a) => a.titulo);
   await p.select('#ma-ordem', 'recentes');
-  await p.waitForFunction((n) => document.querySelectorAll('article.acao').length === n, {}, 2);
+  await p.waitForFunction((n) => document.querySelectorAll('article.acao').length === n, {}, total);
   assert.deepEqual(await titulos(p), esperada, 'mais recentes primeiro');
   await p.reload({ waitUntil: 'networkidle0' });
   await p.waitForSelector('article.acao');

@@ -910,6 +910,10 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
           const { n: abertas } = await q1('select count(*) as n from acao_checklist where acao_id = ? and concluido = 0', a.id);
           if (Number(abertas) > 0) throw falha(409, `A ação tem ${abertas} tarefa${Number(abertas) === 1 ? '' : 's'} não concluída${Number(abertas) === 1 ? '' : 's'}. Marque ${Number(abertas) === 1 ? 'a tarefa como concluída' : 'todas como concluídas'} ou exclua ${Number(abertas) === 1 ? 'a que' : 'as que'} não for${Number(abertas) === 1 ? '' : 'em'} necessária${Number(abertas) === 1 ? '' : 's'} antes de concluir a ação.`);
         }
+        if (novo === 'a_fazer') {
+          const { n: feitas } = await q1('select count(*) as n from acao_checklist where acao_id = ? and concluido = 1', a.id);
+          if (Number(feitas) > 0) throw falha(409, `A ação tem ${feitas} tarefa${Number(feitas) === 1 ? ' concluída' : 's concluídas'} e não pode voltar para "a fazer". Deixe-a em andamento ou, se for o caso, desmarque as tarefas antes.`);
+        }
         if (novo === 'concluida' && a.tempo_total <= 0) throw falha(422, 'Informe o tempo gasto, em minutos, antes de concluir a ação.');
         await db.transaction(async () => {
           // Mudar o status recomeça a validação do chefe: ela vale para a conclusão que ele viu.

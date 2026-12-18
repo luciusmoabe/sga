@@ -255,3 +255,17 @@ test('ação concluída não admite tarefa desmarcada nem nova em aberto: reabra
   await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'em_andamento' });
   assert.equal((await call(c.id, 'PATCH', `/acoes/${id}/checklist/${i1}`, { concluido: false })).status, 200, 'reaberta, a tarefa se desmarca');
 });
+
+test('ação com tarefa concluída não volta para "a fazer"', async (t) => {
+  const { call, chefes, nova } = await demo(t);
+  const c = chefes[0];
+  const id = await nova(c);
+  const item = (await call(c.id, 'POST', `/acoes/${id}/checklist`, { texto: 'Primeira' })).data;
+  assert.equal((await call(c.id, 'GET', `/acoes/${id}`)).data.status, 'em_andamento', 'a tarefa inicia a ação');
+  assert.equal((await call(c.id, 'PATCH', `/acoes/${id}/checklist/${item.id ?? item.item?.id}`, { concluido: true })).status, 200);
+  const r = await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'a_fazer' });
+  assert.equal(r.status, 409);
+  assert.match(r.data.erro, /tarefa conclu/);
+  assert.equal((await call(c.id, 'GET', `/acoes/${id}`)).data.status, 'em_andamento');
+});
+
