@@ -1234,6 +1234,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     const a = await acaoVisivel(req.user, id);
     await chefeGere(req.user, a);
     if (a.encerrada) throw falha(409, 'Esta ação já foi encerrada {topo:pelo}.');
+    if (a.status === 'concluida') throw falha(409, 'A ação está concluída. Reabra a ação antes de cadastrar uma nova tarefa.');
     const { data = null, responsavel_id: responsavel = null } = await camposDaTarefa(a, req.body || {});
     const ordem = (await q1('select coalesce(max(ordem), 0) + 1 o from acao_checklist where acao_id = ?', a.id)).o;
     const iid = (await run('insert into acao_checklist (acao_id, texto, ordem, criado_em, criado_por, data, responsavel_id) values (?,?,?,?,?,?,?)',
@@ -1255,6 +1256,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     const a = await acaoVisivel(req.user, Number(req.params.id));
     await chefeGere(req.user, a);
     if (a.encerrada) throw falha(409, 'Esta ação já foi encerrada {topo:pelo}.');
+    if (a.status === 'concluida' && lidos.some((i) => !i.concluido)) throw falha(409, 'A ação está concluída. Reabra a ação antes de cadastrar tarefas em aberto.');
     const quando = agoraISO();
     const ids = await db.transaction(async () => {
       let ordem = (await q1('select coalesce(max(ordem), 0) o from acao_checklist where acao_id = ?', a.id)).o;
@@ -1292,6 +1294,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     if ('responsavel_id' in campos) await run('update acao_checklist set responsavel_id = ? where id = ?', campos.responsavel_id, iid);
     if ('concluido' in b) {
       const c = !!b.concluido;
+      if (!c && item.concluido && a.status === 'concluida') throw falha(409, 'A ação está concluída. Reabra a ação antes de desmarcar uma tarefa.');
       await run('update acao_checklist set concluido = ?, concluido_em = ?, concluido_por = ? where id = ?',
         c ? 1 : 0, c ? agoraISO() : null, c ? req.user.id : null, iid);
     }
