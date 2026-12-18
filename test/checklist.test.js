@@ -235,3 +235,23 @@ test('não conclui com tarefa em aberto: marque todas ou exclua a desnecessária
   await call(c.id, 'DELETE', `/acoes/${id}/checklist/${i2}`);
   assert.equal((await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'concluida' })).status, 200);
 });
+
+test('ação concluída não admite tarefa desmarcada nem nova em aberto: reabra a ação antes', async (t) => {
+  const { call, chefes, nova } = await demo(t);
+  const c = chefes[0];
+  const id = await nova(c);
+  const i1 = (await call(c.id, 'POST', `/acoes/${id}/checklist`, { texto: 'Feita' })).data.id;
+  await call(c.id, 'PATCH', `/acoes/${id}/checklist/${i1}`, { concluido: true });
+  await call(c.id, 'POST', `/acoes/${id}/tempo`, { minutos: 10 });
+  assert.equal((await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'concluida' })).status, 200);
+
+  const desmarcar = await call(c.id, 'PATCH', `/acoes/${id}/checklist/${i1}`, { concluido: false });
+  assert.equal(desmarcar.status, 409);
+  assert.match(desmarcar.data.erro, /Reabra a ação/);
+  assert.equal((await call(c.id, 'POST', `/acoes/${id}/checklist`, { texto: 'Nova' })).status, 409);
+  assert.equal((await call(c.id, 'POST', `/acoes/${id}/checklist/lote`, { itens: [{ texto: 'Aberta' }] })).status, 409);
+  assert.equal((await call(c.id, 'PATCH', `/acoes/${id}/checklist/${i1}`, { texto: 'Feita (texto ajustado)' })).status, 200, 'editar o texto segue permitido');
+
+  await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'em_andamento' });
+  assert.equal((await call(c.id, 'PATCH', `/acoes/${id}/checklist/${i1}`, { concluido: false })).status, 200, 'reaberta, a tarefa se desmarca');
+});
