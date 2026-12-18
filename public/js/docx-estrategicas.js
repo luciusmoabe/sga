@@ -129,20 +129,6 @@ export async function montarDocxEstrategicas(acoes, { hoje, geradoEm, escopo, in
       });
     }) })),
   }));
-  if (ind.tarefasTotal || ind.minutos) {
-    corpo.push(par([ind.tarefasTotal && `Tarefas: ${ind.tarefasFeitas} de ${ind.tarefasTotal} concluídas (${ind.tarefasPct}%)`, ind.minutos && `Tempo registrado: ${tempoBR(ind.minutos)}`].filter(Boolean).join(' · '), { tam: 9.5, cor: SUAVE, antes: 100 }));
-  }
-
-  corpo.push(secao('Leitura do cenário'), ...rel.leitura.map((p) => par(p, { depois: 120 })));
-
-  corpo.push(secao('O que pede atenção'));
-  if (!rel.atencao.length) corpo.push(par('Nenhuma ação estratégica pede atenção neste momento.', { cor: SUAVE }));
-  for (const a of rel.atencao) {
-    corpo.push(par(`Ação nº ${a.numero} · ${a.titulo}`, { negrito: true, depois: 20, manter: true }),
-      par(`${a.situacao.toUpperCase()} · ${a.secao} · prazo ${a.prazo}${a.responsavel ? ` · ${a.responsavel}` : ''}`, { tam: 9, negrito: true, cor: TONS[a.tom].texto, depois: 40, manter: true }),
-      ...a.motivos.map((m) => marcador(m, 10)), espaco());
-  }
-
   corpo.push(secao('Panorama por seção'),
     tabela([{ t: 'Seção', w: 4 }, { t: 'Total', w: 1.2, alinhar: 'r' }, { t: 'Concl.', w: 1.2, alinhar: 'r' }, { t: 'Em and.', w: 1.2, alinhar: 'r' }, { t: 'A fazer', w: 1.2, alinhar: 'r' }, { t: 'Bloq.', w: 1.2, alinhar: 'r' }, { t: 'Atras.', w: 1.2, alinhar: 'r' }],
       rel.panorama.map((s) => ({ celulas: [s.secao, s.total, s.concluidas, s.emAndamento, s.aFazer, s.bloqueadas, s.atrasadas] })), 9.5));
@@ -154,8 +140,8 @@ export async function montarDocxEstrategicas(acoes, { hoje, geradoEm, escopo, in
   }
 
   corpo.push(secao('Quadro-resumo das ações'),
-    tabela([{ t: 'Nº', w: 0.8 }, { t: 'Ação', w: 4.4 }, { t: 'Seção', w: 1.3 }, { t: 'Responsável', w: 2.2 }, { t: 'Prazo', w: 1.6 }, { t: 'Status', w: 1.6 }, { t: 'Situação', w: 2, tom: true }, { t: 'Tarefas', w: 1.1, alinhar: 'r' }],
-      rel.quadro.map((q) => ({ celulas: [q.numero, q.titulo, q.secao, q.responsavel, q.prazo, q.status, q.situacao, q.progresso], tom: q.tom })), 8.5));
+    tabela([{ t: 'Nº', w: 0.8 }, { t: 'Ação', w: 4.4 }, { t: 'Seção', w: 1.3 }, { t: 'Responsável', w: 2.2 }, { t: 'Prazo', w: 1.6 }, { t: 'Status', w: 1.6 }],
+      rel.quadro.map((q) => ({ celulas: [q.numero, q.titulo, q.secao, q.responsavel, q.prazo, q.status] })), 9));
 
   // ---- Fichas: uma por ação, em página nova ----
   rel.fichas.forEach((f, k) => {
@@ -165,7 +151,6 @@ export async function montarDocxEstrategicas(acoes, { hoje, geradoEm, escopo, in
       par(`Ação nº ${f.numero} · ${f.secao}`, { tam: 9.5, cor: SUAVE, depois: 140 }),
       faixa(f.situacao.rotulo, f.situacao.texto, f.situacao.tom),
       secao('Resumo'), ...f.resumo.map((p) => par(p, { depois: 100 })));
-    if (f.decisao.length) corpo.push(secao('Atenção ou decisão'), ...f.decisao.map((m) => marcador(m)));
     corpo.push(secao('Ficha'), new Table({
       width: { size: LARGURA, type: WidthType.DXA }, columnWidths: [2400, LARGURA - 2400],
       rows: f.ficha.map(([rotulo, valor]) => new TableRow({ cantSplit: true, children: [
@@ -174,7 +159,7 @@ export async function montarDocxEstrategicas(acoes, { hoje, geradoEm, escopo, in
       ] })),
     }));
     if (f.tarefas.total) {
-      corpo.push(secao(`Tarefas (${f.tarefas.feitas} de ${f.tarefas.total} feitas)`));
+      corpo.push(secao('Tarefas'));
       for (const t of f.tarefas.itens) {
         const sit = t.feita ? 'Feita' : t.atrasada ? 'Atrasada' : 'A fazer';
         const det = [t.data && `data ${t.data}`, t.quem].filter(Boolean).join(' · ');
@@ -184,7 +169,7 @@ export async function montarDocxEstrategicas(acoes, { hoje, geradoEm, escopo, in
       if (f.tarefas.restantes) corpo.push(par(`E mais ${f.tarefas.restantes}, na ficha da ação.`, { tam: 9.5, cor: SUAVE }));
     }
     if (f.impedimentos.total) {
-      corpo.push(secao(`Impedimentos (${f.impedimentos.abertos} aberto${f.impedimentos.abertos === 1 ? '' : 's'} de ${f.impedimentos.total})`));
+      corpo.push(secao('Impedimentos'));
       for (const i of f.impedimentos.itens) {
         corpo.push(par(`${i.aberto ? (i.critico ? 'ABERTO · CRÍTICO' : 'ABERTO') : 'RESOLVIDO'} · desde ${i.desde}`, { negrito: true, tam: 9, cor: i.aberto ? TONS.vermelho.texto : TONS.verde.texto, depois: 20, manter: true }),
           par(i.texto, { depois: i.resolucao ? 20 : 100 }));
@@ -193,7 +178,7 @@ export async function montarDocxEstrategicas(acoes, { hoje, geradoEm, escopo, in
     }
     if (f.pontosAtencao.length) corpo.push(par('Pontos de atenção ativos', { negrito: true, tam: 9.5, cor: SUAVE, antes: 100, depois: 40, manter: true }), ...f.pontosAtencao.map((p) => marcador(p, 9.5)));
     if (f.diario.total) {
-      corpo.push(secao(`Últimos registros do diário (${f.diario.itens.length} de ${f.diario.total})`));
+      corpo.push(secao('Últimos registros do diário'));
       for (const d of f.diario.itens) {
         corpo.push(par(`${d.data} · ${d.tipo}${d.autor ? ` · ${d.autor}` : ''}${d.tarefa ? ` · tarefa: ${d.tarefa}` : ''}${d.minutos ? ` · ${tempoBR(d.minutos)}` : ''}`, { negrito: true, tam: 9, cor: SUAVE, depois: 20, manter: true }),
           par(d.texto, { depois: d.referencia ? 20 : 120 }));

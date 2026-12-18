@@ -110,23 +110,6 @@ export async function montarPdfEstrategicas(acoes, { hoje, geradoEm, escopo, inc
     });
     y += ch + 2;
   }
-  if (ind.tarefasTotal || ind.minutos) {
-    texto([ind.tarefasTotal && `Tarefas: ${ind.tarefasFeitas} de ${ind.tarefasTotal} concluídas (${ind.tarefasPct}%)`, ind.minutos && `Tempo registrado: ${tempoBR(ind.minutos)}`].filter(Boolean).join(' · '), { tam: 9.5, c: SUAVE });
-  }
-
-  secao('Leitura do cenário');
-  for (const p of rel.leitura) texto(p, { depois: 1.6 });
-
-  secao('O que pede atenção');
-  if (!rel.atencao.length) texto('Nenhuma ação estratégica pede atenção neste momento.', { c: SUAVE });
-  for (const a of rel.atencao) {
-    const t = TONS[a.tom];
-    texto(`Ação nº ${a.numero} · ${a.titulo}`, { negrito: true, depois: 0.2 });
-    texto(`${a.situacao.toUpperCase()} · ${a.secao} · prazo ${a.prazo}${a.responsavel ? ` · ${a.responsavel}` : ''}`, { tam: 9, negrito: true, c: t.texto, depois: 0.4 });
-    marcadores(a.motivos, 9.5);
-    y += 0.8;
-  }
-
   secao('Panorama por seção');
   tabela([{ t: 'Seção', w: 4 }, { t: 'Total', w: 1.2, alinhar: 'r' }, { t: 'Concl.', w: 1.2, alinhar: 'r' }, { t: 'Em and.', w: 1.2, alinhar: 'r' }, { t: 'A fazer', w: 1.2, alinhar: 'r' }, { t: 'Bloq.', w: 1.2, alinhar: 'r' }, { t: 'Atras.', w: 1.2, alinhar: 'r' }],
     rel.panorama.map((s) => ({ celulas: [s.secao, s.total, s.concluidas, s.emAndamento, s.aFazer, s.bloqueadas, s.atrasadas] })), 9);
@@ -138,8 +121,8 @@ export async function montarPdfEstrategicas(acoes, { hoje, geradoEm, escopo, inc
   }
 
   secao('Quadro-resumo das ações');
-  tabela([{ t: 'Nº', w: 0.8 }, { t: 'Ação', w: 4.4 }, { t: 'Seção', w: 1.3 }, { t: 'Responsável', w: 2.2 }, { t: 'Prazo', w: 1.6 }, { t: 'Status', w: 1.6 }, { t: 'Situação', w: 2, tom: true }, { t: 'Tarefas', w: 1.1, alinhar: 'r' }],
-    rel.quadro.map((q) => ({ celulas: [q.numero, q.titulo, q.secao, q.responsavel, q.prazo, q.status, q.situacao, q.progresso], tom: q.tom })), 8);
+  tabela([{ t: 'Nº', w: 0.8 }, { t: 'Ação', w: 4.4 }, { t: 'Seção', w: 1.3 }, { t: 'Responsável', w: 2.2 }, { t: 'Prazo', w: 1.6 }, { t: 'Status', w: 1.6 }],
+    rel.quadro.map((q) => ({ celulas: [q.numero, q.titulo, q.secao, q.responsavel, q.prazo, q.status] })), 8.5);
 
   // ---- Fichas: uma por ação, cada uma começando em página nova ----
   rel.fichas.forEach((f, k) => {
@@ -158,7 +141,6 @@ export async function montarPdfEstrategicas(acoes, { hoje, geradoEm, escopo, inc
     estilo(false, 10, tom.texto); frase.forEach((l, i) => doc.text(l, MARGEM_ESQ + 4, y + 11.2 + i * alturaDe(10)));
     y += h + 3;
     secao('Resumo'); for (const p of f.resumo) texto(p, { depois: 1.4 });
-    if (f.decisao.length) { secao('Atenção ou decisão'); marcadores(f.decisao); }
     secao('Ficha');
     for (const [rotulo, valor] of f.ficha) {
       const linhas = doc.splitTextToSize(String(valor), larg - 42);
@@ -168,7 +150,7 @@ export async function montarPdfEstrategicas(acoes, { hoje, geradoEm, escopo, inc
       y += Math.max(1, linhas.length) * alturaDe(10) + 0.8;
     }
     if (f.tarefas.total) {
-      secao(`Tarefas (${f.tarefas.feitas} de ${f.tarefas.total} feitas)`);
+      secao('Tarefas');
       for (const t of f.tarefas.itens) {
         const sit = t.feita ? 'Feita' : t.atrasada ? 'Atrasada' : 'A fazer';
         const det = [t.data && `data ${t.data}`, t.quem].filter(Boolean).join(' · ');
@@ -181,7 +163,7 @@ export async function montarPdfEstrategicas(acoes, { hoje, geradoEm, escopo, inc
       if (f.tarefas.restantes) texto(`E mais ${f.tarefas.restantes}, na ficha da ação.`, { c: SUAVE, tam: 9.5 });
     }
     if (f.impedimentos.total) {
-      secao(`Impedimentos (${f.impedimentos.abertos} aberto${f.impedimentos.abertos === 1 ? '' : 's'} de ${f.impedimentos.total})`);
+      secao('Impedimentos');
       for (const i of f.impedimentos.itens) {
         texto(`${i.aberto ? (i.critico ? 'ABERTO · CRÍTICO' : 'ABERTO') : 'RESOLVIDO'} · desde ${i.desde}`, { negrito: true, tam: 9, c: i.aberto ? TONS.vermelho.texto : TONS.verde.texto, depois: 0.2 });
         texto(i.texto, { depois: i.resolucao ? 0.2 : 1.2 });
@@ -190,7 +172,7 @@ export async function montarPdfEstrategicas(acoes, { hoje, geradoEm, escopo, inc
     }
     if (f.pontosAtencao.length) { texto('Pontos de atenção ativos', { negrito: true, tam: 9.5, c: SUAVE, depois: 0.6 }); marcadores(f.pontosAtencao, 9.5); }
     if (f.diario.total) {
-      secao(`Últimos registros do diário (${f.diario.itens.length} de ${f.diario.total})`);
+      secao('Últimos registros do diário');
       for (const d of f.diario.itens) {
         texto(`${d.data} · ${d.tipo}${d.autor ? ` · ${d.autor}` : ''}${d.tarefa ? ` · tarefa: ${d.tarefa}` : ''}${d.minutos ? ` · ${tempoBR(d.minutos)}` : ''}`, { negrito: true, tam: 9, c: SUAVE, depois: 0.2 });
         for (const linha of d.texto.split('\n')) { if (linha) texto(linha, { depois: 0.5 }); else y += 1.5; }

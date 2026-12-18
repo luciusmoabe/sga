@@ -15,6 +15,7 @@ export const DIAS_PROXIMOS = 7;
 /** Quantos itens aparecem em "Próximos prazos". */
 export const LIMITE_PROXIMOS = 10;
 
+const CAMPOS_DA_FICHA = ['Seção', 'Responsável', 'Situação do andamento', 'Criada em', 'Prazo', 'Iniciada em', 'Concluída em', 'Aguardando', 'Validação'];
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const pct = (parte, total) => (total ? Math.round((parte / total) * 100) : 0);
 // Arquivada é uma ação já concluída (ou encerrada) guardada fora das listas: continua sendo conclusão e entra no relatório.
@@ -137,7 +138,8 @@ export function montarRelatorioEstrategicas(acoes, opcoes = {}) {
     dataBase: dataBR(hoje),
     incluiConcluidas: !!incluirConcluidas,
     indicadores, leitura, atencao, panorama, quadro, proximos,
-    fichas: itens.map((i) => i.rel),
+    // A ficha de cada ação leva só o essencial (a origem já está no resumo); a ficha completa fica na ficha da ação e no relatório executivo dela.
+    fichas: itens.map((i) => ({ ...i.rel, ficha: i.rel.ficha.filter(([rotulo]) => CAMPOS_DA_FICHA.includes(rotulo)) })),
     nota: 'A situação de cada ação segue os critérios do sistema na data indicada e não substitui o semáforo das seções. Este documento é uma fotografia do momento em que foi gerado.',
   };
 }
