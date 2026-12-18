@@ -1,7 +1,7 @@
 // Utilidades de interface: formatação, diálogos, avisos e o Trilho da Semana.
 import { aoTopo, doTopo, oTopo } from './vocab.js';
 import { agora, isoDe } from './estado.js';
-import { instante, parseData, partesNoFuso, somarDias } from './datas.js';
+import { dataNoFuso, instante, parseData, partesNoFuso, somarDias } from './datas.js';
 import { HORA_FECHAMENTO } from './regras.js';
 export { porNecessidade } from './regras.js';
 
@@ -12,8 +12,14 @@ export const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
 
 export const parseISO = parseData;
 export const addDias = somarDias;
-export const br = (s) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '');
-export const brCurto = (s) => (s ? s.slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '');
+// Instante (com hora, gravado em UTC) passa antes para o fuso de negócio; data civil só se reordena.
+const diaCivil = (s) => {
+  const t = String(s);
+  if (t.length <= 10) return t;
+  try { return dataNoFuso(instante(t)); } catch { return t.slice(0, 10); }
+};
+export const br = (s) => (s ? diaCivil(s).slice(0, 10).split('-').reverse().join('/') : '');
+export const brCurto = (s) => (s ? diaCivil(s).slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '');
 export const dataHora = (s) => {
   if (!s) return '';
   const d = instante(s);

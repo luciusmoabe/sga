@@ -14,7 +14,14 @@ const PRIORIDADE = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
 export const LIMITES = { diario: 5, tarefas: 12, impedimentos: 6 };
 const DIAS_PARA_VENCER = 2; // o mesmo "vence em até 2 dias" do semáforo, só para o tom do relatório
 
-export const dataBR = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '');
+// Data civil (AAAA-MM-DD) só se reordena; instante (com hora) passa antes para o fuso de negócio: gravado em UTC, 22h30 de 17/12 em
+// Bahia é 01h30 de 18/12 e fatiar o texto mostraria o dia seguinte.
+export const dataBR = (s) => {
+  if (!s) return '';
+  let t = String(s);
+  if (t.length > 10) { try { t = dataNoFuso(instante(t)); } catch { /* texto fora do padrão: usa o que vier */ } }
+  return t.slice(0, 10).split('-').reverse().join('/');
+};
 export const dataHoraBR = (s) => {
   if (!s) return '';
   const p = partesNoFuso(instante(s));

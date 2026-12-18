@@ -20,6 +20,9 @@ const imp = (o = {}) => ({ id: ++n, descricao: 'Falta o termo de referência', c
 test('formatos: data, data e hora no fuso de Bahia e tempo', () => {
   assert.equal(dataBR('2026-09-22'), '22/09/2026');
   assert.equal(dataBR(''), '');
+  // instante gravado em UTC: 22h30 de 17/12 na Bahia é 01h30 de 18/12 em UTC e continua sendo dia 17
+  assert.equal(dataBR('2026-12-18T01:30:00.000Z'), '17/12/2026');
+  assert.equal(dataBR('2026-12-17T22:30:00'), '17/12/2026');
   assert.equal(dataHoraBR('2026-09-22T09:30:00'), '22/09/2026 09:30');
   assert.equal(dataHoraBR('2026-09-22T12:30:00Z'), '22/09/2026 09:30', 'instante com offset volta para o fuso de negócio');
   assert.equal(tempoBR(45), '45 min');
