@@ -133,11 +133,10 @@ test('ação concluída não é excluída por ninguém; o histórico de prazos g
   await call(ANA_CPE, 'PATCH', `/acoes/${propria}`, { status: 'em_andamento' });
   await call(ANA_CPE, 'POST', `/acoes/${propria}/tempo`, { minutos: 15 });
   await call(ANA_CPE, 'PATCH', `/acoes/${propria}`, { status: 'concluida' });
-  for (const uid of [ANA_CPE, ADMIN]) {
-    const r = await call(uid, 'DELETE', `/acoes/${propria}`);
-    assert.equal(r.status, 409, `perfil ${uid}`);
-    assert.match(r.data.erro, /concluída não pode ser excluída/);
-  }
+  assert.equal((await call(ANA_CPE, 'GET', `/acoes/${propria}`)).data.pode_excluir, false);
+  const recusa = await call(ANA_CPE, 'DELETE', `/acoes/${propria}`);
+  assert.equal(recusa.status, 409);
+  assert.match(recusa.data.erro, /só pode ser excluída pelo Administrador/);
   // O Diretor também não exclui a concluída que ele mesmo direcionou.
   const doDiretor = await nova(DIRETOR, 'Do Diretor, concluída', { secao_id: CPE });
   await call(ANA_CPE, 'PATCH', `/acoes/${doDiretor}`, { status: 'em_andamento' });
@@ -146,6 +145,15 @@ test('ação concluída não é excluída por ninguém; o histórico de prazos g
   assert.equal((await call(DIRETOR, 'DELETE', `/acoes/${doDiretor}`)).status, 409);
   assert.equal((await call(ANA_CPE, 'PATCH', `/acoes/${propria}`, { prazo: '2027-01-10' })).status, 409, 'concluída não muda prazo');
   assert.equal((await call(ANA_CPE, 'GET', `/acoes/${propria}`)).data.pode_excluir, false);
+
+  // Só o Administrador exclui a concluída (mesmo apresentada em reunião) e a encerrada; o histórico sai junto.
+  assert.equal((await call(ADMIN, 'GET', `/acoes/${propria}`)).data.pode_excluir, true);
+  await db.prepare("update acoes set apresentada_em = '2026-09-18' where id = ?").run(propria);
+  assert.equal((await call(ADMIN, 'DELETE', `/acoes/${propria}`)).status, 200);
+  assert.equal((await call(ADMIN, 'GET', `/acoes/${propria}`)).status, 404);
+  await db.prepare('update acoes set encerrada = 1 where id = ?').run(doDiretor);
+  assert.equal((await call(DIRETOR, 'DELETE', `/acoes/${doDiretor}`)).status, 409, 'o Diretor não exclui a encerrada');
+  assert.equal((await call(ADMIN, 'DELETE', `/acoes/${doDiretor}`)).status, 200, 'o Administrador exclui a encerrada');
 
   // Edição direta pelo autor e pedido aprovado pelo Diretor entram no mesmo histórico, em ordem.
   const demanda = await nova(DIRETOR, 'Demanda', { secao_id: CPE });

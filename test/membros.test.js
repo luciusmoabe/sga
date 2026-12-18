@@ -133,7 +133,7 @@ test('ação criada pelo membro: ele responde como autor, não precisa de valida
   const pronta = await detalhe(ANA_CPE, criada.id);
   assert.equal(pronta.aguardando_validacao, null, 'ação do próprio membro: concluir é definitivo');
   assert.equal((await call(ANA_CPE, 'POST', `/acoes/${criada.id}/validar`)).status, 409);
-  assert.equal((await call(m1, 'DELETE', `/acoes/${criada.id}`)).status, 409, 'concluída não se exclui');
+  assert.equal((await call(m1, 'DELETE', `/acoes/${criada.id}`)).status, 409, 'concluída só o Administrador exclui');
   const outra = await criar(m1, 'Rascunho');
   assert.equal((await call(m1, 'DELETE', `/acoes/${outra.id}`)).status, 200);
 });
