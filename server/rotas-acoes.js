@@ -343,7 +343,8 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       pode_mudar_prazo: autor && emCurso,
       // Ação de diretriz do Diretor: o chefe da seção pode desvincular (retirar a marcação); a de diretriz de chefe e a dos demais casos seguem fixas.
       pode_mudar_demanda: !a.encerrada && (a.diretriz_id ? gestor && a.demandado_por_perfil !== 'chefe' : autor || gestor),
-      pode_excluir: autor && !a.encerrada && a.status !== 'concluida' && !a.apresentada_em,
+      // Concluída ou encerrada: só o Administrador exclui (as demais, o autor, enquanto não apresentada em reunião).
+      pode_excluir: a.encerrada || a.status === 'concluida' ? user.perfil === 'administrador' : autor && !a.apresentada_em,
       pode_executar: executa(user, a) && !a.encerrada,
       pode_registrar_diario: executa(user, a) && !a.encerrada && !a.arquivada && a.status !== 'concluida' && a.status !== 'a_fazer',
       pode_comentar: user.perfil !== 'consulta' && (user.perfil !== 'membro' || executa(user, a)),
@@ -680,8 +681,9 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       return await db.transaction(async () => {
         const a = await acaoVisivel(req.user, Number(req.params.id));
         if (!ehAutor(req.user, a)) throw falha(403, NAO_GERE);
-        if (a.status === 'concluida' || a.encerrada) throw falha(409, 'Ação concluída não pode ser excluída: ela faz parte do histórico da seção. Se quiser tirá-la da lista, arquive.');
-        if (a.apresentada_em) throw falha(409, 'Esta ação já foi apresentada em reunião e não pode mais ser excluída. O prazo ainda pode ser alterado.');
+        const fechada = a.status === 'concluida' || !!a.encerrada;
+        if (fechada && req.user.perfil !== 'administrador') throw falha(409, 'Ação concluída ou encerrada só pode ser excluída pelo Administrador: ela faz parte do histórico da seção. Se quiser tirá-la da lista, arquive.');
+        if (a.apresentada_em && !fechada) throw falha(409, 'Esta ação já foi apresentada em reunião e não pode mais ser excluída. O prazo ainda pode ser alterado.');
         if (await q1('select id from acoes where acao_pai_id=? and empresa_id=?',a.id,empresaAtual())) throw falha(409,'Exclua primeiro as ações derivadas desta ação.');
         await run('delete from tempo where acao_id = ?', a.id);
         await run('delete from acao_comentarios where acao_id = ?', a.id);
