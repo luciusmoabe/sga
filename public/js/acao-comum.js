@@ -342,7 +342,7 @@ const badgesHTML = (a) => `${pilulaStatus(a)}
 const checklistBlocoHTML = (a, responsaveis) => `
   <h3 style="margin:12px 0 6px">Tarefas${a.checklist.length ? ` <span class="suave pequeno">(${a.checklist_feitos}/${a.checklist_total} feitas)</span>` : ''}</h3>
   ${a.checklist.length ? `<div class="itens">${a.checklist.map((it) => checklistItemHTML(it, gereChecklist(a), !!a.pode_registrar_diario && !a.encerrada && !a.arquivada && !it.concluido && (!!a.pode_executar || it.responsavel_id === est.user?.id))).join('')}</div>` : '<p class="suave pequeno">Nenhuma tarefa.</p>'}
-  ${gereChecklist(a) ? `<div class="tarefa-form" data-nova-tarefa>${tarefaCamposHTML(responsaveis)}<button type="button" class="btn btn-sec" data-add-check>Adicionar tarefa</button> <button type="button" class="btn btn-fantasma" data-colar-lista>Colar lista</button></div>` : ''}`;
+  ${gereChecklist(a) && a.status !== 'concluida' ? `<div class="tarefa-form" data-nova-tarefa>${tarefaCamposHTML(responsaveis)}<button type="button" class="btn btn-sec" data-add-check>Adicionar tarefa</button> <button type="button" class="btn btn-fantasma" data-colar-lista>Colar lista</button></div>` : ''}`;
 
 // ---------- Ao direcionar: ações já planejadas para o mesmo prazo ----------
 /** Antes de direcionar, mostra as ações em aberto com o mesmo prazo nas seções alvo (e nas subseções delas),
@@ -714,7 +714,7 @@ export async function abrirAcao(id, aoMudar) {
   const pPontos = `
     ${secaoRecolhivel('Pontos de atenção', a.pontos_atencao.length, `
       ${a.pontos_atencao.length ? a.pontos_atencao.map((p) => pontoAtencaoHTML(p, podeImp && !a.encerrada && !a.arquivada)).join('') : '<p class="suave pequeno">Nenhum ponto de atenção registrado.</p>'}
-      ${podeImp && !a.encerrada && !a.arquivada ? '<button type="button" class="btn btn-sec btn-mini" data-novo-ponto>Registrar ponto de atenção</button>' : ''}`,
+      ${podeImp && !a.encerrada && !a.arquivada && a.status !== 'concluida' ? '<button type="button" class="btn btn-sec btn-mini" data-novo-ponto>Registrar ponto de atenção</button>' : ''}`,
       a.pontos_atencao.some((p) => p.ativo))}
 `;
   const pComent = `

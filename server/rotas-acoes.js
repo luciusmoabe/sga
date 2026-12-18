@@ -976,6 +976,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       const a = await acaoVisivel(req.user, id);
       await chefeGere(req.user, a);
       if (a.arquivada || a.encerrada) throw falha(409, 'Não é possível pedir prazo para uma ação arquivada ou encerrada.');
+      if (a.status === 'concluida') throw falha(409, 'A ação está concluída. Reabra a ação antes de pedir novo prazo.');
       const novo = req.body?.novo_prazo;
       const just = texto(req.body?.justificativa, 600);
       if (!ehISO(novo) || novo <= a.prazo) throw falha(400, 'O novo prazo deve ser posterior ao prazo atual.');
@@ -1064,6 +1065,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
       const a = await acaoVisivel(req.user, id);
       await podeAgirNoImpedimento(req.user, a);
       if (a.encerrada || a.arquivada) throw falha(409, 'Ação arquivada ou encerrada não recebe pontos de atenção.');
+      if (a.status === 'concluida') throw falha(409, 'A ação está concluída. Reabra a ação antes de registrar um ponto de atenção.');
       const pid = (await run('insert into pontos_atencao (acao_id, descricao, ativo, criado_em, criado_por) values (?,?,1,?,?)',
         a.id, descricao, agoraISO(), req.user.id)).lastInsertRowid;
       return { ponto: pontoOut(await q1(`${SELECT_PONTO} where p.id = ?`, pid)) };
@@ -1260,7 +1262,7 @@ export function rotasAcoes(app, { db, q, q1, run, agoraISO, hoje, vocabularioAtu
     const a = await acaoVisivel(req.user, Number(req.params.id));
     await chefeGere(req.user, a);
     if (a.encerrada) throw falha(409, 'Esta ação já foi encerrada {topo:pelo}.');
-    if (a.status === 'concluida' && lidos.some((i) => !i.concluido)) throw falha(409, 'A ação está concluída. Reabra a ação antes de cadastrar tarefas em aberto.');
+    if (a.status === 'concluida') throw falha(409, 'A ação está concluída. Reabra a ação antes de cadastrar tarefas.');
     const quando = agoraISO();
     const ids = await db.transaction(async () => {
       let ordem = (await q1('select coalesce(max(ordem), 0) o from acao_checklist where acao_id = ?', a.id)).o;

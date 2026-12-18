@@ -250,6 +250,13 @@ test('ação concluída não admite tarefa desmarcada nem nova em aberto: reabra
   assert.match(desmarcar.data.erro, /Reabra a ação/);
   assert.equal((await call(c.id, 'POST', `/acoes/${id}/checklist`, { texto: 'Nova' })).status, 409);
   assert.equal((await call(c.id, 'POST', `/acoes/${id}/checklist/lote`, { itens: [{ texto: 'Aberta' }] })).status, 409);
+  assert.equal((await call(c.id, 'POST', `/acoes/${id}/checklist/lote`, { itens: [{ texto: 'Já feita', concluido: true }] })).status, 409, 'nem tarefa já marcada entra em ação concluída');
+  const pedido = await call(c.id, 'POST', `/acoes/${id}/pedido-prazo`, { novo_prazo: '2027-12-31', justificativa: 'Motivo' });
+  assert.equal(pedido.status, 409);
+  assert.match(pedido.data.erro, /Reabra a ação/);
+  const ponto = await call(c.id, 'POST', `/acoes/${id}/pontos-atencao`, { descricao: 'Algo a observar' });
+  assert.equal(ponto.status, 409);
+  assert.match(ponto.data.erro, /Reabra a ação/);
   assert.equal((await call(c.id, 'PATCH', `/acoes/${id}/checklist/${i1}`, { texto: 'Feita (texto ajustado)' })).status, 200, 'editar o texto segue permitido');
 
   await call(c.id, 'PATCH', `/acoes/${id}`, { status: 'em_andamento' });
