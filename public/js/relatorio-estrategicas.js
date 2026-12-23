@@ -40,10 +40,10 @@ export function ordenarParaRelatorio(itens) {
  * Monta o relatório. `acoes` são os detalhes (`GET /api/acoes/:id`) das ações estratégicas; as que não tiverem a estrela são ignoradas, de
  * modo que o documento nunca leva ação comum. `hoje` é a data civil (ISO); `escopo` descreve o recorte ("Todas as seções", "CPE"...).
  * @param {any[]} acoes
- * @param {{ hoje?: string, geradoEm?: string, escopo?: string, incluirConcluidas?: boolean, termos?: { peloTopo?: string, doTopo?: string } }} [opcoes]
+ * @param {{ hoje?: string, geradoEm?: string, escopo?: string, incluirConcluidas?: boolean, fichasConcluidas?: boolean, termos?: { peloTopo?: string, doTopo?: string } }} [opcoes]
  */
 export function montarRelatorioEstrategicas(acoes, opcoes = {}) {
-  const { hoje, geradoEm, escopo = 'Todas as seções', incluirConcluidas = true, termos = {} } = opcoes;
+  const { hoje, geradoEm, escopo = 'Todas as seções', incluirConcluidas = true, fichasConcluidas = true, termos = {} } = opcoes;
   if (!hoje) throw new Error('Informe a data de hoje (`hoje`).');
   const considerar = (acoes || []).filter((a) => a.estrategica && (incluirConcluidas || !estaConcluida(a)));
   const itens = ordenarParaRelatorio(considerar.map((acao) => ({ acao, rel: montarRelatorioAcao(acao, { hoje, geradoEm, termos }) })));
@@ -139,7 +139,8 @@ export function montarRelatorioEstrategicas(acoes, opcoes = {}) {
     incluiConcluidas: !!incluirConcluidas,
     indicadores, leitura, atencao, panorama, quadro, proximos,
     // A ficha de cada ação leva só o essencial (a origem já está no resumo); a ficha completa fica na ficha da ação e no relatório executivo dela.
-    fichas: itens.map((i) => ({ ...i.rel, ficha: i.rel.ficha.filter(([rotulo]) => CAMPOS_DA_FICHA.includes(rotulo)) })),
+    // `fichasConcluidas: false` tira só a ficha das concluídas; elas seguem nos indicadores e no quadro-resumo.
+    fichas: itens.filter((i) => fichasConcluidas || estaAberta(i.acao)).map((i) => ({ ...i.rel, ficha: i.rel.ficha.filter(([rotulo]) => CAMPOS_DA_FICHA.includes(rotulo)) })),
     nota: 'A situação de cada ação segue os critérios do sistema na data indicada e não substitui o semáforo das seções. Este documento é uma fotografia do momento em que foi gerado.',
   };
 }

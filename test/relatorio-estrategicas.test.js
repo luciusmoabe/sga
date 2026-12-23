@@ -52,6 +52,15 @@ test('a ordem põe o que pede atenção primeiro e as concluídas por último', 
   assert.ok(r.atencao[0].motivos.length, 'cada ação em atenção traz o motivo');
 });
 
+test('sem a ficha das concluídas, elas seguem nos indicadores e no quadro, mas sem ficha', () => {
+  const lista = [acao(), acao({ status: 'concluida' }), acao({ encerrada: true, status: 'concluida' })];
+  const r = montar(lista, { fichasConcluidas: false });
+  assert.equal(r.fichas.length, 1);
+  assert.equal(r.quadro.length, 3);
+  assert.equal(r.indicadores.total, 3);
+  assert.equal(montar(lista).fichas.length, 3, 'por padrão todas têm ficha');
+});
+
 test('sem as concluídas, só as em curso entram', () => {
   const lista = [acao(), acao({ status: 'concluida' }), acao({ encerrada: true, status: 'concluida' })];
   assert.equal(montar(lista, { incluirConcluidas: false }).indicadores.total, 1);

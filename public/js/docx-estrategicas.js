@@ -34,9 +34,9 @@ async function brasao(src) {
   return { dados, w: Math.round(img.naturalWidth * escala), h: Math.round(img.naturalHeight * escala), tipo: /jpe?g/i.test(src.slice(0, 30)) ? 'jpg' : 'png' };
 }
 
-export async function montarDocxEstrategicas(acoes, { hoje, geradoEm, escopo, incluirConcluidas, cabecalho = {}, termos = {} } = {}) {
+export async function montarDocxEstrategicas(acoes, { hoje, geradoEm, escopo, incluirConcluidas, fichasConcluidas, cabecalho = {}, termos = {} } = {}) {
   const D = await carregarDocx();
-  const rel = montarRelatorioEstrategicas(acoes, { hoje, geradoEm, escopo, incluirConcluidas, termos });
+  const rel = montarRelatorioEstrategicas(acoes, { hoje, geradoEm, escopo, incluirConcluidas, fichasConcluidas, termos });
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, AlignmentType, BorderStyle, Footer, PageNumber, ImageRun, PageBreak, TabStopType } = D;
 
   const run = (t, o = {}) => new TextRun({ text: String(t), font: FONTE, size: (o.tam || 10.5) * 2, bold: !!o.negrito, italics: !!o.italico, color: o.cor || TEXTO });
