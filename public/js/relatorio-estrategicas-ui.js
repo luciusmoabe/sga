@@ -30,6 +30,8 @@ export async function abrirRelatorioEstrategicas() {
     <fieldset class="grupo-opcoes"><legend>Formato</legend>
       <label class="opcao-marca"><input type="checkbox" name="pdf" value="1" checked><span>PDF</span></label>
       <label class="opcao-marca"><input type="checkbox" name="docx" value="1" checked><span>Word (.docx), para editar</span></label></fieldset>
+    ${todas.length - emCurso ? `<fieldset class="grupo-opcoes"><legend>Fichas</legend>
+      <label class="opcao-marca"><input type="checkbox" name="fichasConcluidas" value="1" checked><span>Incluir a ficha das ações concluídas</span></label></fieldset>` : ''}
     ${secoes.length > 1 ? `<div class="campo"><label for="rel-secao">Seção</label><select id="rel-secao" name="secao"><option value="">Todas as seções</option>${secoes.map(([id, nome]) => `<option value="${id}">${esc(nome)}</option>`).join('')}</select></div>` : ''}`
     : '<p>Não há ações estratégicas para mostrar. Marque a estrela (★) nas ações que mais importam e gere o relatório de novo.</p>';
   abrirForm({
@@ -40,7 +42,7 @@ export async function abrirRelatorioEstrategicas() {
       if (!escolhidas.length) throw new Error('Nenhuma ação estratégica corresponde a essa escolha.');
       const [completas, cabecalho] = await Promise.all([detalhes(escolhidas.map((a) => a.id)), cabecalhoDoDocumento()]);
       const opcoes = {
-        hoje: est.boot.hoje, geradoEm: agora().toISOString(), cabecalho, incluirConcluidas: true, termos: { peloTopo: peloTopo(), doTopo: doTopo() },
+        hoje: est.boot.hoje, geradoEm: agora().toISOString(), cabecalho, incluirConcluidas: true, fichasConcluidas: !!d.fichasConcluidas || emCurso === todas.length, termos: { peloTopo: peloTopo(), doTopo: doTopo() },
         escopo: d.secao ? secoes.find(([id]) => String(id) === d.secao)?.[1] : 'Todas as seções',
       };
       if (d.pdf) await (await import('./pdf-estrategicas.js')).baixarPdfEstrategicas(completas, opcoes);

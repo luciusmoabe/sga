@@ -18,9 +18,9 @@ const TONS = {
 };
 
 /** Monta o PDF e devolve `{ doc, nome }`; `baixarPdfEstrategicas` salva. */
-export async function montarPdfEstrategicas(acoes, { hoje, geradoEm, escopo, incluirConcluidas, cabecalho = {}, termos = {} } = {}) {
+export async function montarPdfEstrategicas(acoes, { hoje, geradoEm, escopo, incluirConcluidas, fichasConcluidas, cabecalho = {}, termos = {} } = {}) {
   const jsPDF = await carregarJsPDF();
-  const rel = montarRelatorioEstrategicas(acoes, { hoje, geradoEm, escopo, incluirConcluidas, termos });
+  const rel = montarRelatorioEstrategicas(acoes, { hoje, geradoEm, escopo, incluirConcluidas, fichasConcluidas, termos });
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const largPagina = doc.internal.pageSize.getWidth();
   const altPagina = doc.internal.pageSize.getHeight();
